@@ -6,12 +6,13 @@ import copy
 import hashlib
 import json
 import re
-from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from llm_bench.tasks.base import ExtractionScore, ValidationResult
 
 
 class Severity(StrEnum):
@@ -168,31 +169,6 @@ def schema_sha256() -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-@dataclass(frozen=True)
-class ValidationResult:
-    """Result of parsing and validating raw model output against the target schema."""
-
-    schema_valid: bool
-    parsed_record: IncidentRecord | None
-    parsed_dict: dict[str, Any] | None
-    error_type: str | None
-    error_messages: list[str]
-
-
-@dataclass(frozen=True)
-class ExtractionScore:
-    """Per-example validation and field-level extraction score."""
-
-    schema_valid: bool
-    error_type: str | None
-    error_messages: list[str]
-    field_accuracy: float
-    list_f1: float
-    exact_record_match: bool
-    per_field_scores: dict[str, float]
-    parsed_output: dict[str, Any] | None
-
-
 def validate_raw_json(raw_text: str) -> ValidationResult:
     """Strictly parse raw text as JSON and validate against JSON Schema and Pydantic v2."""
     stripped = raw_text.strip()
@@ -227,7 +203,7 @@ def validate_raw_json(raw_text: str) -> ValidationResult:
 
     schema_errors = sorted(
         _JSON_SCHEMA_VALIDATOR.iter_errors(parsed_obj),
-        key=lambda err: list(err.absolute_path),
+        key=lambda err: [str(part) for part in err.absolute_path],
     )
     if schema_errors:
         formatted = []

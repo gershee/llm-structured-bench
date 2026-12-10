@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "llm-structured-bench"
 version = "0.1.0"
-description = "Reproducible benchmark for OpenAI-compatible open-weights LLM inference and structured JSON extraction."
+description = "Reproducible benchmark for open-weights LLM inference and structured JSON extraction."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -15,11 +15,17 @@ dependencies = [
     "pydantic>=2.9.0,<3.0.0",
 ]
 
+[project.optional-dependencies]
+plot = [
+    "matplotlib>=3.8",
+]
+
 [project.scripts]
 llm-bench = "llm_bench.cli:main"
 
 [dependency-groups]
 dev = [
+    "matplotlib>=3.8",
     "mypy>=1.11.0",
     "pytest>=8.3.0",
     "ruff>=0.6.0",
@@ -28,11 +34,12 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/llm_bench"]
+artifacts = ["src/llm_bench/data/*.jsonl"]
 
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-src = ["src", "tests"]
+src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "W"]

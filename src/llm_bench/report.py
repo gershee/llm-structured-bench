@@ -1,4 +1,4 @@
-"""Statistical aggregation, SHA-256 run manifests, and Markdown reporting."""
+"""Statistical aggregation, bootstrap & Wilson CIs, SHA-256 manifests, and Markdown reports."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import math
 import os
 import platform
+import random
 import subprocess
 from collections import Counter
 from collections.abc import Sequence
@@ -14,9 +15,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from llm_bench.dataset import dataset_sha256
 from llm_bench.runner import BenchmarkConfig, RequestResult
-from llm_bench.schemas import SCORED_FIELD_NAMES, schema_sha256
+from llm_bench.schemas import SCORED_FIELD_NAMES
+from llm_bench.tasks import DEFAULT_TASK, Task, get_task
 
 WILSON_Z_95 = 1.959963984540054
 
@@ -59,6 +60,29 @@ def wilson_ci(
     return (low, high)
 
 
+def bootstrap_mean_ci(
+    values: Sequence[float],
+    *,
+    n_resamples: int = 2000,
+    seed: int = 0,
+    alpha: float = 0.05,
+) -> tuple[float, float]:
+    """Compute a deterministic percentile bootstrap CI for the sample mean."""
+    if not values:
+        return (0.0, 0.0)
+    n = len(values)
+    if n == 1:
+        val = float(values[0])
+        return (val, val)
+    vals = [float(v) for v in values]
+    rng = random.Random(seed)
+    means = [sum(rng.choices(vals, k=n)) / n for _ in range(n_resamples)]
+    low = percentile(means, 100.0 * (alpha / 2.0))
+    high = percentile(means, 100.0 * (1.0 - alpha / 2.0))
+    assert low is not None and high is not None
+    return (low, high)
+
+
 def _sysctl_value(key: str) -> str | None:
     if platform.system() != "Darwin":
         return None
@@ -70,10 +94,60 @@ def _sysctl_value(key: str) -> str | None:
             check=False,
             timeout=2.0,
         )
-    except OSError:
+    except (OSError, subprocess.SubprocessError):
         return None
     value = completed.stdout.strip()
     return value or None
+
+
+def _collect_memory_gb() -> float | None:
+    system = platform.system()
+    if system == "Darwin":
+        raw = _sysctl_value("hw.memsize")
+        if raw and raw.isdigit():
+            return round(int(raw) / (1024**3), 1)
+        return None
+    if system == "Linux":
+        meminfo = Path("/proc/meminfo")
+        if meminfo.exists():
+            try:
+                for line in meminfo.read_text(encoding="utf-8").splitlines():
+                    if line.startswith("MemTotal:"):
+                        parts = line.split()
+                        if len(parts) >= 2 and parts[1].isdigit():
+                            return round(int(parts[1]) / (1024**2), 1)
+            except OSError:
+                return None
+    return None
+
+
+def _collect_os_version() -> str:
+    if platform.system() == "Darwin":
+        mac_ver = platform.mac_ver()[0]
+        if mac_ver:
+            return mac_ver
+    return platform.release()
+
+
+def _collect_gpu_info() -> str | None:
+    try:
+        completed = subprocess.run(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,memory.total",
+                "--format=csv,noheader",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=2.0,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if completed.returncode != 0:
+        return None
+    lines = [line.strip() for line in completed.stdout.splitlines() if line.strip()]
+    return "; ".join(lines) if lines else None
 
 
 def collect_hardware_info() -> dict[str, Any]:
@@ -87,11 +161,14 @@ def collect_hardware_info() -> dict[str, Any]:
     )
     return {
         "os": platform.system(),
+        "os_version": _collect_os_version(),
         "arch": platform.machine(),
         "python_version": platform.python_version(),
         "cpu_model": cpu_brand,
         "physical_cores": physical_cores,
         "logical_cores": os.cpu_count(),
+        "memory_gb": _collect_memory_gb(),
+        "gpu": _collect_gpu_info(),
     }
 
 
@@ -126,7 +203,10 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
 def write_jsonl(path: Path, results: Sequence[RequestResult]) -> str:
     """Write RequestResult rows to JSONL and return the file SHA-256 digest."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    lines = [json.dumps(item.to_json_dict(), sort_keys=True) + "\n" for item in results]
+    lines = [
+        json.dumps(item.to_json_dict(), sort_keys=True, ensure_ascii=False) + "\n"
+        for item in results
+    ]
     content = "".join(lines).encode("utf-8")
     path.write_bytes(content)
     return sha256_bytes(content)
@@ -136,8 +216,58 @@ def _round_opt(value: float | None, digits: int = 2) -> float | None:
     return round(value, digits) if value is not None else None
 
 
-def aggregate_results(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Aggregate raw per-request rows by (model, mode) with Wilson 95% CIs and percentiles."""
+def _extract_server_decode_tps(row: dict[str, Any]) -> float | None:
+    direct = row.get("server_decode_tps")
+    if isinstance(direct, (int, float)) and not isinstance(direct, bool):
+        return float(direct)
+    attempts = row.get("attempts")
+    if isinstance(attempts, list):
+        vals = [
+            float(a["server_decode_tps"])
+            for a in attempts
+            if isinstance(a, dict)
+            and isinstance(a.get("server_decode_tps"), (int, float))
+            and not isinstance(a.get("server_decode_tps"), bool)
+        ]
+        if vals:
+            return sum(vals) / len(vals)
+    return None
+
+
+def _extract_finish_reason(row: dict[str, Any]) -> str | None:
+    fr = row.get("finish_reason")
+    if isinstance(fr, str) and fr:
+        return fr
+    attempts = row.get("attempts")
+    if isinstance(attempts, list) and attempts:
+        last = attempts[-1]
+        if isinstance(last, dict):
+            last_fr = last.get("finish_reason")
+            if isinstance(last_fr, str) and last_fr:
+                return last_fr
+    return None
+
+
+def _infer_field_names(
+    rows: Sequence[dict[str, Any]],
+    explicit: Sequence[str] | None = None,
+) -> tuple[str, ...]:
+    if explicit is not None:
+        return tuple(explicit)
+    for row in rows:
+        pfs = row.get("per_field_scores")
+        if isinstance(pfs, dict) and pfs:
+            return tuple(str(k) for k in pfs)
+    return SCORED_FIELD_NAMES
+
+
+def aggregate_results(
+    rows: Sequence[dict[str, Any]],
+    *,
+    field_names: Sequence[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Aggregate raw per-request rows by (model, mode) with Wilson, bootstrap CIs & percentiles."""
+    resolved_fields = _infer_field_names(rows, field_names)
     grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for row in rows:
         key = (str(row["model"]), str(row["mode"]))
@@ -147,9 +277,25 @@ def aggregate_results(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     for (model, mode), group in grouped.items():
         n = len(group)
         schema_pass_count = sum(1 for r in group if bool(r.get("schema_valid")))
+        lenient_pass_count = sum(
+            1
+            for r in group
+            if bool(r.get("lenient_schema_valid", r.get("schema_valid")))
+        )
         exact_match_count = sum(1 for r in group if bool(r.get("exact_record_match")))
         retry_count = sum(1 for r in group if bool(r.get("retried")))
         recovery_count = sum(1 for r in group if bool(r.get("recovered")))
+
+        attempt_counts = [
+            int(r["attempt_count"])
+            if (
+                isinstance(r.get("attempt_count"), int)
+                and not isinstance(r.get("attempt_count"), bool)
+            )
+            else 1
+            for r in group
+        ]
+        mean_attempts = sum(attempt_counts) / n if n else 0.0
 
         field_scores = [float(r.get("field_accuracy", 0.0)) for r in group]
         valid_field_scores = [
@@ -163,24 +309,34 @@ def aggregate_results(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
             float(r["ttft_ms"])
             for r in group
             if isinstance(r.get("ttft_ms"), (int, float))
+            and not isinstance(r.get("ttft_ms"), bool)
         ]
         latency_values = [
             float(r["total_latency_ms"])
             for r in group
             if isinstance(r.get("total_latency_ms"), (int, float))
+            and not isinstance(r.get("total_latency_ms"), bool)
         ]
         tps_values = [
             float(r["decode_tps"])
             for r in group
             if isinstance(r.get("decode_tps"), (int, float))
+            and not isinstance(r.get("decode_tps"), bool)
+        ]
+        server_tps_values = [
+            tps for r in group if (tps := _extract_server_decode_tps(r)) is not None
         ]
 
         pass_rate = schema_pass_count / n if n else 0.0
         pass_ci = wilson_ci(schema_pass_count, n)
 
+        lenient_rate = lenient_pass_count / n if n else 0.0
+        lenient_ci = wilson_ci(lenient_pass_count, n)
+
         field_acc_sum = sum(field_scores)
         field_acc_mean = field_acc_sum / n if n else 0.0
-        field_acc_ci = wilson_ci(field_acc_sum, n)
+        field_acc_wilson_ci = wilson_ci(field_acc_sum, n)
+        field_acc_boot_ci = bootstrap_mean_ci(field_scores, n_resamples=2000, seed=0)
 
         exact_rate = exact_match_count / n if n else 0.0
         exact_ci = wilson_ci(exact_match_count, n)
@@ -195,9 +351,12 @@ def aggregate_results(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
             for r in group
             if r.get("error_type") is not None
         )
+        finish_reason_breakdown = Counter(
+            fr for r in group if (fr := _extract_finish_reason(r)) is not None
+        )
 
         per_field_accuracy: dict[str, float] = {}
-        for field_name in SCORED_FIELD_NAMES:
+        for field_name in resolved_fields:
             vals = [
                 float(r.get("per_field_scores", {}).get(field_name, 0.0))
                 for r in group
@@ -212,8 +371,18 @@ def aggregate_results(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
                 "schema_pass_count": schema_pass_count,
                 "schema_pass_rate": round(pass_rate, 4),
                 "schema_pass_ci95": [round(pass_ci[0], 4), round(pass_ci[1], 4)],
+                "lenient_schema_pass_count": lenient_pass_count,
+                "lenient_schema_pass_rate": round(lenient_rate, 4),
+                "lenient_schema_pass_ci95": [round(lenient_ci[0], 4), round(lenient_ci[1], 4)],
                 "field_accuracy_mean": round(field_acc_mean, 4),
-                "field_accuracy_ci95": [round(field_acc_ci[0], 4), round(field_acc_ci[1], 4)],
+                "field_accuracy_ci95": [
+                    round(field_acc_wilson_ci[0], 4),
+                    round(field_acc_wilson_ci[1], 4),
+                ],
+                "field_accuracy_boot_ci95": [
+                    round(field_acc_boot_ci[0], 4),
+                    round(field_acc_boot_ci[1], 4),
+                ],
                 "field_accuracy_conditional_valid": (
                     round(sum(valid_field_scores) / len(valid_field_scores), 4)
                     if valid_field_scores
@@ -228,6 +397,7 @@ def aggregate_results(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
                 "retry_ci95": [round(retry_ci[0], 4), round(retry_ci[1], 4)],
                 "recovery_count": recovery_count,
                 "recovery_rate": round(recovery_rate, 4) if recovery_rate is not None else None,
+                "mean_attempts": round(mean_attempts, 3),
                 "ttft_p50_ms": _round_opt(percentile(ttft_values, 50.0), 1),
                 "ttft_p95_ms": _round_opt(percentile(ttft_values, 95.0), 1),
                 "latency_mean_ms": _round_opt(
@@ -241,8 +411,10 @@ def aggregate_results(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
                     sum(tps_values) / len(tps_values) if tps_values else None,
                     2,
                 ),
+                "server_decode_tps_p50": _round_opt(percentile(server_tps_values, 50.0), 2),
                 "token_count_sources": dict(sorted(token_sources.items())),
                 "error_breakdown": dict(sorted(error_breakdown.items())),
+                "finish_reason_breakdown": dict(sorted(finish_reason_breakdown.items())),
                 "per_field_accuracy": per_field_accuracy,
             }
         )
@@ -250,16 +422,40 @@ def aggregate_results(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     return aggregates
 
 
+def _resolve_task_for_report(
+    rows: Sequence[dict[str, Any]],
+    task: Task | None,
+    config: BenchmarkConfig | None,
+    task_name: str | None,
+) -> Task:
+    if task is not None:
+        return task
+    if task_name is not None:
+        return get_task(task_name)
+    if config is not None:
+        return get_task(config.task)
+    for row in rows:
+        row_task = row.get("task")
+        if isinstance(row_task, str) and row_task:
+            return get_task(row_task)
+    return get_task(DEFAULT_TASK)
+
+
 def build_run_report(
     *,
     rows: Sequence[dict[str, Any]],
     results_jsonl_sha256: str,
+    task: Task | None = None,
+    task_name: str | None = None,
     config: BenchmarkConfig | None = None,
     hardware: dict[str, Any] | None = None,
+    backend_info: dict[str, Any] | None = None,
     notes: str | None = None,
 ) -> dict[str, Any]:
     """Build the complete JSON report object including SHA-256 manifest and aggregates."""
-    aggregates = aggregate_results(rows)
+    active_task = _resolve_task_for_report(rows, task, config, task_name)
+    aggregates = aggregate_results(rows, field_names=active_task.field_names)
+
     models = (
         list(config.models)
         if config is not None
@@ -272,12 +468,27 @@ def build_run_report(
     )
     unique_examples = list(dict.fromkeys(str(r["example_id"]) for r in rows))
 
+    inferred_backend: str | None = config.backend if config is not None else None
+    if inferred_backend is None:
+        for row in rows:
+            b = row.get("backend")
+            if isinstance(b, str) and b:
+                inferred_backend = b
+                break
+
+    now_local = datetime.now().astimezone()
     manifest_body: dict[str, Any] = {
         "timestamp_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "dataset_sha256": dataset_sha256(),
-        "schema_sha256": schema_sha256(),
+        "run_date_local": now_local.isoformat(timespec="seconds"),
+        "task": active_task.name,
+        "task_source": dict(active_task.source),
+        "field_names": list(active_task.field_names),
+        "dataset_sha256": active_task.dataset_sha256(),
+        "schema_sha256": active_task.schema_sha256(),
         "results_jsonl_sha256": results_jsonl_sha256,
-        "base_url": config.base_url if config is not None else None,
+        "backend": inferred_backend,
+        "base_url": config.resolved_base_url() if config is not None else None,
+        "backend_info": backend_info,
         "models": models,
         "modes": modes,
         "num_examples": len(unique_examples),
@@ -285,6 +496,7 @@ def build_run_report(
         "temperature": config.temperature if config is not None else None,
         "max_tokens": config.max_tokens if config is not None else None,
         "seed": config.seed if config is not None else None,
+        "max_retries": config.max_retries if config is not None else None,
         "hardware": hardware if hardware is not None else collect_hardware_info(),
     }
     if notes:
@@ -316,26 +528,64 @@ def _fmt_num(value: float | None, digits: int = 1) -> str:
     return f"{value:.{digits}f}"
 
 
-def render_markdown_report(report: dict[str, Any]) -> str:
+def _format_chart_link(chart_path: str | Path, base_dir: Path | None) -> str:
+    p = Path(chart_path)
+    if base_dir is not None:
+        try:
+            rel = os.path.relpath(p.resolve(), base_dir.resolve())
+            return Path(rel).as_posix()
+        except ValueError:
+            return p.as_posix()
+    return p.as_posix()
+
+
+def render_markdown_report(
+    report: dict[str, Any],
+    *,
+    chart_paths: Sequence[str | Path] | None = None,
+    base_dir: Path | None = None,
+) -> str:
     """Render an aggregated benchmark report as GitHub-flavored Markdown."""
     manifest = report.get("manifest", {})
     aggregates = report.get("aggregates", [])
     hardware = manifest.get("hardware", {})
+    task_name = str(manifest.get("task", "unknown"))
+
+    raw_field_names = manifest.get("field_names")
+    if isinstance(raw_field_names, list) and raw_field_names:
+        field_names = [str(f) for f in raw_field_names]
+    elif aggregates and isinstance(aggregates[0].get("per_field_accuracy"), dict):
+        field_names = [str(f) for f in aggregates[0]["per_field_accuracy"]]
+    else:
+        field_names = list(SCORED_FIELD_NAMES)
 
     lines: list[str] = [
-        "# Benchmark Summary",
+        f"# Benchmark Report — {task_name}",
         "",
-        "## Summary Table",
-        "",
-        (
-            "| Model | Mode | N | Schema Pass (95% CI) | Field Acc (95% CI) | "
-            "Exact Match | List F1 | Retry / Recov | TTFT p50/p95 (ms) | "
-            "Latency p50/p95 (ms) | Decode tok/s (p50) |"
-        ),
-        (
-            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"
-        ),
     ]
+
+    if chart_paths:
+        for chart_path in chart_paths:
+            link = _format_chart_link(chart_path, base_dir)
+            lines.append(f"![Benchmark Chart ({task_name})]({link})")
+        lines.append("")
+
+    lines.extend(
+        [
+            "## Summary Table",
+            "",
+            (
+                "| Model | Mode | N | Schema valid (95% Wilson) | Lenient valid | "
+                "Field acc (95% bootstrap) | Exact record | Slot/List F1 | "
+                "Retry / Recovered | TTFT p50/p95 ms | Latency p50/p95 ms | "
+                "Decode tok/s p50 |"
+            ),
+            (
+                "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | "
+                "---: | ---: | ---: |"
+            ),
+        ]
+    )
 
     for agg in aggregates:
         retry_str = _fmt_pct(agg.get("retry_rate"))
@@ -347,20 +597,35 @@ def render_markdown_report(report: dict[str, Any]) -> str:
         lat_str = (
             f"{_fmt_num(agg.get('latency_p50_ms'), 0)} / {_fmt_num(agg.get('latency_p95_ms'), 0)}"
         )
+        field_ci = agg.get("field_accuracy_boot_ci95") or agg.get("field_accuracy_ci95") or [0, 0]
+        lenient_rate = agg.get("lenient_schema_pass_rate", agg.get("schema_pass_rate"))
+        server_tps = agg.get("server_decode_tps_p50")
+        decode_tps = server_tps if server_tps is not None else agg.get("decode_tps_p50")
+
         lines.append(
             f"| `{agg['model']}` | `{agg['mode']}` | {agg['n']} | "
             f"{_fmt_pct_ci(agg['schema_pass_rate'], agg['schema_pass_ci95'])} | "
-            f"{_fmt_pct_ci(agg['field_accuracy_mean'], agg['field_accuracy_ci95'])} | "
+            f"{_fmt_pct(lenient_rate)} | "
+            f"{_fmt_pct_ci(agg['field_accuracy_mean'], field_ci)} | "
             f"{_fmt_pct(agg.get('exact_match_rate'))} | "
             f"{_fmt_pct(agg.get('list_f1_mean'))} | "
             f"{retry_str} / {recov_str} | "
             f"{ttft_str} | "
             f"{lat_str} | "
-            f"{_fmt_num(agg.get('decode_tps_p50'), 1)} |"
+            f"{_fmt_num(decode_tps, 1)} |"
         )
 
     lines.extend(
         [
+            "",
+            (
+                "_Notes: `schema_retry` = validate+retry (unconstrained initial attempt + "
+                "unconstrained repair loop). Field accuracy intervals shown above use a "
+                "2000-resample percentile bootstrap (`field_accuracy_boot_ci95`); JSON output "
+                "also retains `field_accuracy_ci95` (approx. Wilson (fractional)). "
+                "Decode tok/s p50 reports server-side decode rate when available, else client "
+                "wall-clock rate._"
+            ),
             "",
             "## Per-Field Accuracy",
             "",
@@ -370,28 +635,97 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "| --- | " + " | ".join("---:" for _ in aggregates) + " |",
         ]
     )
-    for field_name in SCORED_FIELD_NAMES:
+    for field_name in field_names:
         row_cells = [
             _fmt_pct(agg.get("per_field_accuracy", {}).get(field_name))
             for agg in aggregates
         ]
         lines.append(f"| `{field_name}` | " + " | ".join(row_cells) + " |")
 
+    hw_parts = [
+        f"`{hardware.get('cpu_model', 'unknown')}`",
+        (
+            f"{hardware.get('physical_cores', '?')} physical / "
+            f"{hardware.get('logical_cores', '?')} logical cores"
+        ),
+    ]
+    if hardware.get("memory_gb") is not None:
+        hw_parts.append(f"{hardware['memory_gb']} GB RAM")
+    os_label = f"{hardware.get('os', '?')} {hardware.get('os_version', '')}".strip()
+    hw_parts.append(f"{os_label} ({hardware.get('arch', '?')})")
+    if hardware.get("gpu"):
+        hw_parts.append(f"GPU: {hardware['gpu']}")
+    hw_parts.append(f"Python {hardware.get('python_version', '?')}")
+
+    backend_name = manifest.get("backend") or "unknown"
+    backend_info = manifest.get("backend_info")
+    backend_summary = f"`{backend_name}`"
+    if isinstance(backend_info, dict) and backend_info.get("version"):
+        backend_summary += f" (version `{backend_info['version']}`)"
+    if manifest.get("base_url"):
+        backend_summary += f" at `{manifest['base_url']}`"
+
     lines.extend(
         [
             "",
             "## Run Manifest",
             "",
-            f"- Timestamp (UTC): `{manifest.get('timestamp_utc', 'unknown')}`",
-            f"- Hardware: `{hardware.get('cpu_model', 'unknown')}` "
-            f"({hardware.get('physical_cores', '?')} physical / "
-            f"{hardware.get('logical_cores', '?')} logical cores, "
-            f"{hardware.get('os', '?')} {hardware.get('arch', '?')}, "
-            f"Python {hardware.get('python_version', '?')})",
+            f"- Task: `{task_name}`",
+            f"- Timestamp (UTC): `{manifest.get('timestamp_utc', 'unknown')}`"
+            + (
+                f" | Local: `{manifest['run_date_local']}`"
+                if manifest.get("run_date_local")
+                else ""
+            ),
+            f"- Hardware: {', '.join(hw_parts)}",
+            f"- Backend: {backend_summary}",
+        ]
+    )
+
+    if isinstance(backend_info, dict) and isinstance(backend_info.get("models"), dict):
+        for model_name, meta in backend_info["models"].items():
+            if not isinstance(meta, dict):
+                continue
+            detail_bits = [
+                f"{k}={meta[k]}"
+                for k in ("family", "parameter_size", "quantization_level", "format")
+                if k in meta
+            ]
+            if "digest" in meta:
+                detail_bits.append(f"digest={str(meta['digest'])[:12]}")
+            if "error" in meta:
+                detail_bits.append(f"error={meta['error']}")
+            if detail_bits:
+                lines.append(f"- Model `{model_name}`: {', '.join(detail_bits)}")
+
+    lines.extend(
+        [
             f"- Examples per (model, mode): `{manifest.get('num_examples', 0)}` "
             f"(total requests: `{manifest.get('total_requests', 0)}`)",
             f"- Decoding params: `temperature={manifest.get('temperature')}`, "
-            f"`max_tokens={manifest.get('max_tokens')}`, `seed={manifest.get('seed')}`",
+            f"`max_tokens={manifest.get('max_tokens')}`, `seed={manifest.get('seed')}`, "
+            f"`max_retries={manifest.get('max_retries')}`",
+        ]
+    )
+
+    task_source = manifest.get("task_source")
+    if isinstance(task_source, dict) and task_source:
+        dataset_label = task_source.get("dataset", "")
+        license_label = task_source.get("license", "")
+        if dataset_label or license_label:
+            lines.append(
+                f"- Dataset source: {dataset_label}"
+                + (f" (license: `{license_label}`)" if license_label else "")
+            )
+        if task_source.get("citation"):
+            lines.append(f"- Citation: {task_source['citation']}")
+        if task_source.get("url"):
+            commit = task_source.get("commit", "")
+            commit_suffix = f" @ `{commit[:12]}`" if commit else ""
+            lines.append(f"- Source URL: {task_source['url']}{commit_suffix}")
+
+    lines.extend(
+        [
             f"- Dataset SHA-256: `{manifest.get('dataset_sha256', '')}`",
             f"- Schema SHA-256: `{manifest.get('schema_sha256', '')}`",
             f"- Raw JSONL SHA-256: `{manifest.get('results_jsonl_sha256', '')}`",
