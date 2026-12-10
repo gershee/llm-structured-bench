@@ -5,10 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.12"]
 
@@ -17,7 +22,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v5
 
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
@@ -28,10 +33,15 @@ jobs:
         run: uv sync --frozen --python ${{ matrix.python-version }}
 
       - name: Lint with ruff
-        run: uv run ruff check src tests
+        run: uv run ruff check src tests scripts
 
       - name: Type-check with mypy
         run: uv run mypy
 
+      # Offline only: tests run against an in-process mock OpenAI-SSE / Ollama-NDJSON server.
+      # No model downloads and no real inference in CI.
       - name: Run offline tests
         run: uv run pytest
+
+      - name: Dataset fingerprint
+        run: uv run python -m llm_bench dataset-info --task e2e_restaurant
