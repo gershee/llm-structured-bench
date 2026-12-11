@@ -1,0 +1,149 @@
+{
+  "json_schema/all": {
+    "base": {
+      "n": 120,
+      "schema_valid": 1.0,
+      "field_accuracy": 0.5666666666666667,
+      "exact_record": 0.016666666666666666,
+      "exact_record_wilson95": [
+        0.004582564524701124,
+        0.05873596347174441
+      ],
+      "completion_tokens_p50": 71.0,
+      "invalid_errors": []
+    },
+    "tuned": {
+      "n": 120,
+      "schema_valid": 1.0,
+      "field_accuracy": 0.8625,
+      "exact_record": 0.35833333333333334,
+      "exact_record_wilson95": [
+        0.2781607899222678,
+        0.44729464069738
+      ],
+      "completion_tokens_p50": 58.0,
+      "invalid_errors": []
+    },
+    "field_acc_diff": 0.29583333333333334,
+    "field_acc_diff_paired_boot95": [
+      0.25833333333333336,
+      0.334375
+    ],
+    "items_tuned_better": 105,
+    "items_tuned_worse": 6
+  },
+  "json_schema/first30": {
+    "base": {
+      "n": 30,
+      "schema_valid": 1.0,
+      "field_accuracy": 0.5875,
+      "exact_record": 0.0,
+      "exact_record_wilson95": [
+        0.0,
+        0.11351339476145204
+      ],
+      "completion_tokens_p50": 71.0,
+      "invalid_errors": []
+    },
+    "tuned": {
+      "n": 30,
+      "schema_valid": 1.0,
+      "field_accuracy": 0.8458333333333333,
+      "exact_record": 0.3,
+      "exact_record_wilson95": [
+        0.16664748188562525,
+        0.4787578760189556
+      ],
+      "completion_tokens_p50": 58.0,
+      "invalid_errors": []
+    },
+    "field_acc_diff": 0.25833333333333336,
+    "field_acc_diff_paired_boot95": [
+      0.18333333333333332,
+      0.3375
+    ],
+    "items_tuned_better": 24,
+    "items_tuned_worse": 2
+  },
+  "prompt_only/all": {
+    "base": {
+      "n": 120,
+      "schema_valid": 0.9416666666666667,
+      "field_accuracy": 0.534375,
+      "exact_record": 0.016666666666666666,
+      "exact_record_wilson95": [
+        0.004582564524701124,
+        0.05873596347174441
+      ],
+      "completion_tokens_p50": 71.0,
+      "invalid_errors": [
+        "e2e-001: priceRange: 'expensive' is not valid under any of the given schemas",
+        "e2e-043: priceRange: 'less than £30' is not valid under any of the given schemas",
+        "e2e-055: priceRange: 'less than £30' is not valid under any of the given schemas",
+        "e2e-057: area: 'river side' is not valid under any of the given schemas",
+        "e2e-062: food: 'Sushi' is not valid under any of the given schemas",
+        "e2e-100: priceRange: 'expensive' is not valid under any of the given schemas",
+        "e2e-115: priceRange: 'less than £30' is not valid under any of the given schemas"
+      ]
+    },
+    "tuned": {
+      "n": 120,
+      "schema_valid": 0.9833333333333333,
+      "field_accuracy": 0.85,
+      "exact_record": 0.35833333333333334,
+      "exact_record_wilson95": [
+        0.2781607899222678,
+        0.44729464069738
+      ],
+      "completion_tokens_p50": 58.0,
+      "invalid_errors": [
+        "e2e-029: customerRating: 'moderate' is not valid under any of the given schemas",
+        "e2e-075: area: 'City centre' is not valid under any of the given schemas"
+      ]
+    },
+    "field_acc_diff": 0.315625,
+    "field_acc_diff_paired_boot95": [
+      0.26979166666666665,
+      0.3572916666666667
+    ],
+    "items_tuned_better": 105,
+    "items_tuned_worse": 6
+  },
+  "prompt_only/first30": {
+    "base": {
+      "n": 30,
+      "schema_valid": 0.9666666666666667,
+      "field_accuracy": 0.5583333333333333,
+      "exact_record": 0.0,
+      "exact_record_wilson95": [
+        0.0,
+        0.11351339476145204
+      ],
+      "completion_tokens_p50": 71.0,
+      "invalid_errors": [
+        "e2e-001: priceRange: 'expensive' is not valid under any of the given schemas"
+      ]
+    },
+    "tuned": {
+      "n": 30,
+      "schema_valid": 0.9666666666666667,
+      "field_accuracy": 0.8166666666666667,
+      "exact_record": 0.3,
+      "exact_record_wilson95": [
+        0.16664748188562525,
+        0.4787578760189556
+      ],
+      "completion_tokens_p50": 58.0,
+      "invalid_errors": [
+        "e2e-029: customerRating: 'moderate' is not valid under any of the given schemas"
+      ]
+    },
+    "field_acc_diff": 0.25833333333333336,
+    "field_acc_diff_paired_boot95": [
+      0.16666666666666666,
+      0.3458333333333333
+    ],
+    "items_tuned_better": 24,
+    "items_tuned_worse": 2
+  }
+}

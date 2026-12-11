@@ -139,6 +139,101 @@ What this run shows (and only on this setup):
 - **One prompt, one seed.** No prompt tuning per model; no repeated runs to measure run-to-run
   variance.
 
+## Fine-tuning experiment: LoRA on a laptop CPU (2026-12-10)
+
+One small, honest question: does a LoRA fine-tune on in-domain examples beat prompting the same
+small model? Everything below ran on the same CPU-only Mac as the results above, at $0.
+
+**Data, no leakage.** Training examples come from the Cleaned E2E *train* split
+(`cleaned-data/train-fixed.no-ol.csv`, same repo/commit, sha256 `12a4f59e…5b325`; upstream already
+removed MRs that overlap the test set). `scripts/build_e2e_train.py` deterministically
+(`random.Random(20261211)`) builds 2000 train / 200 dev items with disjoint MRs, and asserts zero
+overlap with the 120 test items by MR string, by parsed record, and by normalized text
+(`data/finetune/split_manifest.json`). 38 train MRs that do not parse into the schema were dropped.
+
+**Training.** `scripts/finetune_lora.py` + `finetune/config_qwen0.5b_cpu.json`: PEFT LoRA on
+`Qwen/Qwen2.5-0.5B-Instruct` (revision `7ae5576`), r=16, alpha=32, dropout 0.05 on all
+attention and MLP projections (8.8M trainable params, 1.75%), fp32, AdamW lr 2e-4 with linear
+warmup/decay, batch 2 x grad-accum 2, seed 42, loss on the completion tokens only. Prompts are
+built from the benchmark's own system/user prompt and the model's chat template, so training
+and evaluation see the identical input; the target is the compact 8-key JSON record.
+A timing probe measured ~20 s per example on this CPU, so a full epoch over 2000 examples
+(~11 h) was not practical. **The run used the first 200 train examples, 1 epoch = 50 optimizer
+steps.**
+
+| Training run | Value |
+| --- | --- |
+| Hardware | Intel Core i5-7360U (2C/4T), 8 GB RAM, macOS 13.7.8, CPU only, 2 torch threads |
+| Software | torch 2.2.2 (CPU), transformers 4.46.3, peft 0.13.2 (`finetune/requirements.txt`) |
+| Examples / steps / tokens | 200 / 50 / 67,987 |
+| Wall clock | 4,382 s (73 min) |
+| Peak RSS | 2.45 GB |
+| Dev completion loss (40 dev items) | 0.2445 → 0.0340 |
+| Cost | $0 (local) |
+
+Logs: `results/finetune/lora_qwen0.5b_cpu_2026-12-10_train_log.jsonl` and
+`…_train_summary.json`. Weights are not committed.
+
+**Evaluation.** The base model and the merged LoRA model went through the identical export path
+(HF safetensors → `ollama create -q q4_K_M` with the same chat template), so the only difference
+between them is the LoRA delta. Same harness, same protocol as above (temperature 0, seed 42),
+**all 120 test items**, modes `prompt_only` and `json_schema` (`schema_retry` was skipped: its
+first attempt is the same request as `prompt_only`). 480 requests on the same Mac.
+`scripts/run_finetune_experiment.sh` reproduces the whole pipeline;
+`scripts/analyze_finetune.py` computes the paired comparison.
+
+| Model (Q4_K_M) | Mode | Schema valid [95% Wilson] | Field acc [95% bootstrap] | Exact record [95% Wilson] | Latency p50 (s) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Qwen2.5-0.5B base | prompt_only | 94.2% [88.4, 97.2] | 53.4% [49.4, 57.3] | 1.7% | 12.0 |
+| Qwen2.5-0.5B base | json_schema | 100.0% [96.9, 100.0] | 56.7% [53.0, 59.9] | 1.7% | 12.0 |
+| Qwen2.5-0.5B + LoRA | prompt_only | 98.3% [94.1, 99.5] | 85.0% [81.9, 87.8] | 35.8% [27.8, 44.7] | 10.7 |
+| Qwen2.5-0.5B + LoRA | json_schema | 100.0% [96.9, 100.0] | 86.2% [83.9, 88.4] | 35.8% [27.8, 44.7] | 10.6 |
+
+Paired on the same 120 items, LoRA minus base field accuracy: **+31.6 points [+27.0, +35.7]**
+prompt-only and **+29.6 points [+25.8, +33.4]** with constrained decoding (paired bootstrap,
+2000 resamples). The tuned model scored better on 105 items, worse on 6, in each mode.
+Full report with per-field accuracy and manifest: `results/finetune/lora_qwen0.5b_cpu_2026-12-10.md`.
+
+What this shows (and only on this setup):
+
+- **200 examples and 73 CPU minutes moved field accuracy from ~55% to ~85%** for a 0.5B model.
+  For comparison only (different N, different export): in the part-1 run, `qwen2.5:1.5b` with
+  constrained decoding reached 84.2% on the first 30 items; the tuned 0.5B model scored 84.6% on
+  those same 30 items with constrained decoding.
+- **The gain is mostly label conventions, not general reading ability.** The largest per-field
+  jumps are `eatType` (14% → 78%), `customerRating` (30–32% → 75–76%) and `priceRange`
+  (33–35% → 64–65%): the dataset's own label vocabulary (e.g. on item e2e-001 the base model
+  wrote the out-of-enum `"expensive"` where the label is `"more than £30"`). That is what
+  in-domain fine-tuning is for, but it also means
+  this result does not transfer to other schemas or text.
+- **Fine-tuning and constrained decoding solve different problems.** Constrained decoding fixed
+  validity (100%) but barely moved accuracy for the base model (+3.3 points). The fine-tune fixed
+  accuracy; the remaining 2/120 prompt-only failures were still schema violations (`"moderate"`
+  as a rating, `"City centre"` capitalized), which constrained decoding then removed.
+- The tuned model emits compact JSON (median 58 vs 71 completion tokens), which likely explains
+  most of its ~1.3 s lower p50 latency here.
+- **Sanity check:** the re-exported base model behaves like the official `qwen2.5:0.5b` tag on the
+  first 30 items (field accuracy 55.8% / 58.8% vs 55.4% / 61.3% in part 1).
+
+Limitations specific to this experiment:
+
+- **One run, one seed, one hyperparameter setting**, 200 of 2000 prepared training examples, no
+  hyperparameter search, no repeat runs. The dev split was only used for loss, not for model
+  selection.
+- **Small model, quantized for serving.** Both models were evaluated as Q4_K_M; numbers for the
+  fp32 adapter itself were not measured.
+- **Same-distribution test.** Train and test come from the same dataset (different MRs, no text
+  overlap), so this measures in-domain gains only.
+- Training ran on a shared host that was also serving web traffic and swapping, so the wall-clock
+  time is an upper bound for this CPU, not a benchmark of it.
+
+With real GPUs I would: train on all 2000 examples (and more) for several seeds; sweep rank,
+learning rate and data size to get a learning curve (how many examples are actually needed);
+compare against 1.5B/3B bases and a full fine-tune; evaluate on a held-out *different* schema to
+measure how much of the gain is just label vocabulary; and serve the adapter with vLLM
+(`--enable-lora`) to compare unmerged-adapter latency. `scripts/finetune_lora.py` already uses
+CUDA + bf16 when available, but it has **only been run on this CPU**.
+
 ## Running on a GPU box
 
 Nothing in the harness is Ollama-specific: `--backend openai` talks to any OpenAI-compatible
@@ -170,7 +265,9 @@ src/llm_bench/
   report.py     aggregation, Wilson + bootstrap CIs, manifest, Markdown
   plot.py       chart (matplotlib, optional extra)
   data/         packaged 120-item E2E subset (CC BY-SA 4.0)
-scripts/        dataset builder, CPU suite runner
+scripts/        dataset builders, CPU suite runner, LoRA fine-tune + experiment pipeline
+finetune/       LoRA config, pinned training requirements, Ollama chat template
+data/finetune/  deterministic train/dev splits from the E2E train set + leakage manifest
 results/        raw JSONL, summary JSON, REPORT.md, chart
 tests/          offline tests with an in-process mock server
 ```

@@ -1,0 +1,14 @@
+# Fine-tuning extras (separate venv: .venv-ft). Pinned for the published CPU run on an
+# Intel Mac (PyTorch 2.2.2 is the last release with macOS x86_64 wheels). On Linux/Colab,
+# newer torch works too; keep transformers/peft pins for reproducibility.
+torch==2.2.2
+numpy<2
+transformers==4.46.3
+peft==0.13.2
+accelerate==1.1.1
+safetensors>=0.4.5
+huggingface_hub>=0.26,<1.0
+jsonschema>=4.23
+httpx>=0.27
+pydantic>=2.9
+psutil

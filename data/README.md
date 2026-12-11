@@ -29,3 +29,18 @@ curl -L -o data/raw/test-fixed.csv \
   https://raw.githubusercontent.com/tuetschek/e2e-cleaning/164acdf986146d76f18893b3de9488725deda4c2/cleaned-data/test-fixed.csv
 uv run python scripts/build_e2e_subset.py
 ```
+
+## LoRA train/dev splits (`data/finetune/`)
+
+- **Source**: Cleaned E2E `cleaned-data/train-fixed.no-ol.csv` (train split with test-MR overlap
+  removed upstream), same repository and commit as above, raw SHA-256
+  `12a4f59ec85ddd2586244aaf166f65d1b8cd468b6227e6620108baf118d5b325`. License: CC BY-SA 4.0.
+- **Build**: `scripts/build_e2e_train.py` (seed 20261211): 2000 train + 200 dev unique MRs, one
+  reference each, disjoint MRs; drops anything matching the 120 test items by MR, parsed record,
+  or normalized text and asserts zero overlap. Checksums and counts in `split_manifest.json`.
+
+```bash
+curl -L -o data/raw/train-fixed.no-ol.csv \
+  https://raw.githubusercontent.com/tuetschek/e2e-cleaning/164acdf986146d76f18893b3de9488725deda4c2/cleaned-data/train-fixed.no-ol.csv
+uv run python scripts/build_e2e_train.py
+```

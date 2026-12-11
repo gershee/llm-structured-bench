@@ -1,0 +1,356 @@
+{
+  "manifest": {
+    "timestamp_utc": "2026-12-11T06:59:09Z",
+    "run_date_local": "2026-12-11T01:59:09-05:00",
+    "task": "e2e_restaurant",
+    "task_source": {
+      "dataset": "Cleaned E2E NLG Challenge dataset (test split, test-fixed.csv)",
+      "citation": "Dušek, Howcroft & Rieser (2019), Semantic Noise Matters for Neural Natural Language Generation, INLG 2019; original E2E data: Novikova, Dušek & Rieser (2017)",
+      "license": "CC BY-SA 4.0",
+      "url": "https://github.com/tuetschek/e2e-cleaning",
+      "commit": "164acdf986146d76f18893b3de9488725deda4c2",
+      "raw_sha256": "99b43c2769a09d62fc5d37dcffaa59d4092bcffdc611f226258681df61269b17",
+      "sample": "120 unique MRs, 1 reference each, random.Random(20261210)"
+    },
+    "field_names": [
+      "name",
+      "eatType",
+      "food",
+      "priceRange",
+      "customerRating",
+      "area",
+      "familyFriendly",
+      "near"
+    ],
+    "dataset_sha256": "022f4ea62f52aa6655cd6566b49f918be87db30d5bf49354104a67244da32a71",
+    "schema_sha256": "59fcb5cb2635ffa216451bcfb20056613a9fab14557530a57031c1e4bb748515",
+    "results_jsonl_sha256": "77d424893f1f3e5caae0260ecae5189465ee2e495d6552fc690cb7e8ac754736",
+    "backend": "ollama",
+    "base_url": "http://127.0.0.1:11434",
+    "backend_info": {
+      "backend": "ollama",
+      "models": {
+        "e2e-qwen0.5b-base": {
+          "digest": "b4d0c0df6d9b13bacecb59a1a67d04d1f2b760daa54673556fe90fae3294c8ed",
+          "family": "qwen2",
+          "parameter_size": "494.03M",
+          "quantization_level": "Q4_K_M",
+          "format": "gguf"
+        },
+        "e2e-qwen0.5b-lora": {
+          "digest": "dbf538943ee0dda065ab5523882695ba156f6baefd1619e4663f35ffed01e7f7",
+          "family": "qwen2",
+          "parameter_size": "494.03M",
+          "quantization_level": "Q4_K_M",
+          "format": "gguf"
+        }
+      },
+      "version": "0.9.4"
+    },
+    "models": [
+      "e2e-qwen0.5b-base",
+      "e2e-qwen0.5b-lora"
+    ],
+    "modes": [
+      "prompt_only",
+      "json_schema"
+    ],
+    "num_examples": 120,
+    "total_requests": 480,
+    "temperature": 0.0,
+    "max_tokens": 512,
+    "seed": 42,
+    "max_retries": 1,
+    "hardware": {
+      "os": "Darwin",
+      "os_version": "13.7.8",
+      "arch": "x86_64",
+      "python_version": "3.12.13",
+      "cpu_model": "Intel(R) Core(TM) i5-7360U CPU @ 2.30GHz",
+      "physical_cores": 2,
+      "logical_cores": 4,
+      "memory_gb": 8.0,
+      "gpu": null
+    },
+    "notes": "Per-model warmup call executed before timed requests. Executed with --resume enabled. Part 2: base vs LoRA (same export path, q4_K_M). Training: see lora_qwen0.5b_cpu_2026-12-10_train_summary.json",
+    "manifest_sha256": "17fb875487f1f66a90355da6ad2a8b05179eda576c1b893a9a7ea29e79dcbaa8"
+  },
+  "aggregates": [
+    {
+      "model": "e2e-qwen0.5b-base",
+      "mode": "prompt_only",
+      "n": 120,
+      "schema_pass_count": 113,
+      "schema_pass_rate": 0.9417,
+      "schema_pass_ci95": [
+        0.8845,
+        0.9715
+      ],
+      "lenient_schema_pass_count": 113,
+      "lenient_schema_pass_rate": 0.9417,
+      "lenient_schema_pass_ci95": [
+        0.8845,
+        0.9715
+      ],
+      "field_accuracy_mean": 0.5344,
+      "field_accuracy_ci95": [
+        0.4454,
+        0.6212
+      ],
+      "field_accuracy_boot_ci95": [
+        0.4938,
+        0.5729
+      ],
+      "field_accuracy_conditional_valid": 0.5675,
+      "exact_match_count": 2,
+      "exact_match_rate": 0.0167,
+      "exact_match_ci95": [
+        0.0046,
+        0.0587
+      ],
+      "list_f1_mean": 0.6118,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.031
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 3549.0,
+      "ttft_p95_ms": 5259.1,
+      "latency_mean_ms": 12059.3,
+      "latency_p50_ms": 11999.0,
+      "latency_p95_ms": 14666.0,
+      "decode_tps_p50": 8.52,
+      "decode_tps_mean": 8.36,
+      "server_decode_tps_p50": 8.51,
+      "token_count_sources": {
+        "server": 120
+      },
+      "error_breakdown": {
+        "schema_validation_error": 7
+      },
+      "finish_reason_breakdown": {
+        "stop": 120
+      },
+      "per_field_accuracy": {
+        "name": 0.8167,
+        "eatType": 0.1417,
+        "food": 0.65,
+        "priceRange": 0.3333,
+        "customerRating": 0.3,
+        "area": 0.7167,
+        "familyFriendly": 0.5417,
+        "near": 0.775
+      }
+    },
+    {
+      "model": "e2e-qwen0.5b-base",
+      "mode": "json_schema",
+      "n": 120,
+      "schema_pass_count": 120,
+      "schema_pass_rate": 1.0,
+      "schema_pass_ci95": [
+        0.969,
+        1.0
+      ],
+      "lenient_schema_pass_count": 120,
+      "lenient_schema_pass_rate": 1.0,
+      "lenient_schema_pass_ci95": [
+        0.969,
+        1.0
+      ],
+      "field_accuracy_mean": 0.5667,
+      "field_accuracy_ci95": [
+        0.4773,
+        0.6519
+      ],
+      "field_accuracy_boot_ci95": [
+        0.5302,
+        0.599
+      ],
+      "field_accuracy_conditional_valid": 0.5667,
+      "exact_match_count": 2,
+      "exact_match_rate": 0.0167,
+      "exact_match_ci95": [
+        0.0046,
+        0.0587
+      ],
+      "list_f1_mean": 0.6486,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.031
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 3621.2,
+      "ttft_p95_ms": 5167.4,
+      "latency_mean_ms": 11942.0,
+      "latency_p50_ms": 11957.4,
+      "latency_p95_ms": 13741.7,
+      "decode_tps_p50": 8.55,
+      "decode_tps_mean": 8.45,
+      "server_decode_tps_p50": 8.53,
+      "token_count_sources": {
+        "server": 120
+      },
+      "error_breakdown": {},
+      "finish_reason_breakdown": {
+        "stop": 120
+      },
+      "per_field_accuracy": {
+        "name": 0.875,
+        "eatType": 0.1417,
+        "food": 0.6917,
+        "priceRange": 0.35,
+        "customerRating": 0.3167,
+        "area": 0.7583,
+        "familyFriendly": 0.575,
+        "near": 0.825
+      }
+    },
+    {
+      "model": "e2e-qwen0.5b-lora",
+      "mode": "prompt_only",
+      "n": 120,
+      "schema_pass_count": 118,
+      "schema_pass_rate": 0.9833,
+      "schema_pass_ci95": [
+        0.9413,
+        0.9954
+      ],
+      "lenient_schema_pass_count": 118,
+      "lenient_schema_pass_rate": 0.9833,
+      "lenient_schema_pass_ci95": [
+        0.9413,
+        0.9954
+      ],
+      "field_accuracy_mean": 0.85,
+      "field_accuracy_ci95": [
+        0.7753,
+        0.903
+      ],
+      "field_accuracy_boot_ci95": [
+        0.8187,
+        0.8781
+      ],
+      "field_accuracy_conditional_valid": 0.8644,
+      "exact_match_count": 43,
+      "exact_match_rate": 0.3583,
+      "exact_match_ci95": [
+        0.2782,
+        0.4473
+      ],
+      "list_f1_mean": 0.856,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.031
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 3748.5,
+      "ttft_p95_ms": 5881.1,
+      "latency_mean_ms": 10925.6,
+      "latency_p50_ms": 10738.8,
+      "latency_p95_ms": 13916.4,
+      "decode_tps_p50": 8.51,
+      "decode_tps_mean": 8.17,
+      "server_decode_tps_p50": 8.51,
+      "token_count_sources": {
+        "server": 120
+      },
+      "error_breakdown": {
+        "schema_validation_error": 2
+      },
+      "finish_reason_breakdown": {
+        "stop": 120
+      },
+      "per_field_accuracy": {
+        "name": 0.95,
+        "eatType": 0.7833,
+        "food": 0.9083,
+        "priceRange": 0.6417,
+        "customerRating": 0.75,
+        "area": 0.9333,
+        "familyFriendly": 0.875,
+        "near": 0.9583
+      }
+    },
+    {
+      "model": "e2e-qwen0.5b-lora",
+      "mode": "json_schema",
+      "n": 120,
+      "schema_pass_count": 120,
+      "schema_pass_rate": 1.0,
+      "schema_pass_ci95": [
+        0.969,
+        1.0
+      ],
+      "lenient_schema_pass_count": 120,
+      "lenient_schema_pass_rate": 1.0,
+      "lenient_schema_pass_ci95": [
+        0.969,
+        1.0
+      ],
+      "field_accuracy_mean": 0.8625,
+      "field_accuracy_ci95": [
+        0.7896,
+        0.9129
+      ],
+      "field_accuracy_boot_ci95": [
+        0.8385,
+        0.8844
+      ],
+      "field_accuracy_conditional_valid": 0.8625,
+      "exact_match_count": 43,
+      "exact_match_rate": 0.3583,
+      "exact_match_ci95": [
+        0.2782,
+        0.4473
+      ],
+      "list_f1_mean": 0.8689,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.031
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 3618.9,
+      "ttft_p95_ms": 5850.8,
+      "latency_mean_ms": 10825.3,
+      "latency_p50_ms": 10639.6,
+      "latency_p95_ms": 13663.0,
+      "decode_tps_p50": 8.51,
+      "decode_tps_mean": 8.24,
+      "server_decode_tps_p50": 8.51,
+      "token_count_sources": {
+        "server": 120
+      },
+      "error_breakdown": {},
+      "finish_reason_breakdown": {
+        "stop": 120
+      },
+      "per_field_accuracy": {
+        "name": 0.9667,
+        "eatType": 0.7917,
+        "food": 0.925,
+        "priceRange": 0.65,
+        "customerRating": 0.7583,
+        "area": 0.9417,
+        "familyFriendly": 0.8917,
+        "near": 0.975
+      }
+    }
+  ]
+}

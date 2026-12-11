@@ -1,0 +1,33 @@
+{
+  "counts": {
+    "n_dev": 200,
+    "n_test": 120,
+    "n_train": 2000,
+    "raw_rows": 33525,
+    "raw_unique_mrs": 12568,
+    "remaining_unique_mrs": 12530
+  },
+  "drop_counts": {
+    "mr_empty_after_ref_drop": 0,
+    "mr_exact_test_match": 0,
+    "mr_parsed_record_test_match": 0,
+    "mr_unparseable": 38,
+    "ref_text_test_match_rows": 0
+  },
+  "leakage_checks": {
+    "dev_vs_test_mr_overlap": 0,
+    "dev_vs_test_norm_text_overlap": 0,
+    "dev_vs_test_parsed_record_overlap": 0,
+    "train_vs_dev_mr_overlap": 0,
+    "train_vs_test_mr_overlap": 0,
+    "train_vs_test_norm_text_overlap": 0,
+    "train_vs_test_parsed_record_overlap": 0
+  },
+  "output_sha256s": {
+    "e2e_dev.jsonl": "b1b1274b76e839e0ffcd31dc185bf9ea75b6e75cf5d85e25ee7937aa5b2af464",
+    "e2e_train.jsonl": "b392a08985647a0c62e727727cd7f5af089b6be89f6dd22c9fd1bcafe0a47bf8"
+  },
+  "seed": 20261211,
+  "source_file": "data/raw/train-fixed.no-ol.csv",
+  "source_sha256": "12a4f59ec85ddd2586244aaf166f65d1b8cd468b6227e6620108baf118d5b325"
+}

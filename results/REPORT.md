@@ -50,3 +50,27 @@ _Notes: `schema_retry` = validate+retry (unconstrained initial attempt + unconst
 - Raw JSONL SHA-256: `2df9b8e449022d7d789def13b101f4c66e4c76c7435569b941f8c3f8691f7eac`
 - Manifest SHA-256: `5bd351f6ece8674153e18cc95501275bd9b5c8ea50bfdd8bd59596b86753e7d4`
 - Notes: Per-model warmup call executed before timed requests. Subsample: first 30 of 120 examples (by example_id; the 120 were randomly sampled) per (model, mode) to keep CPU runtime to a few hours. Sequential requests, concurrency 1, ollama defaults (num_ctx/num_thread), host also serving light background web traffic.
+
+---
+
+## Part 2: LoRA fine-tune, base vs tuned (separate run, 2026-12-10/11)
+
+Separate run, not part of the table above. Same hardware (i5-7360U, 2C/4T, 8 GB, CPU only), same
+harness and protocol, **all 120 test items**, `prompt_only` and `json_schema`, 480 requests.
+Base = `Qwen/Qwen2.5-0.5B-Instruct` @ 7ae5576; tuned = same + LoRA (r=16) trained on 200
+Cleaned-E2E *train* examples (no MR/record/text overlap with the test items), 50 steps,
+73.0 min wall clock on this CPU, peak RSS 2.45 GB, $0. Both exported identically
+(HF safetensors -> `ollama create -q q4_K_M`). Training config and log:
+`results/finetune/lora_qwen0.5b_cpu_2026-12-10_train_summary.json`, `..._train_log.jsonl`.
+Full generated report (per-field accuracy, manifest): `results/finetune/lora_qwen0.5b_cpu_2026-12-10.md`.
+
+| Model | Mode | N | Schema valid (95% Wilson) | Lenient valid | Field acc (95% bootstrap) | Exact record | Slot/List F1 | Retry / Recovered | TTFT p50/p95 ms | Latency p50/p95 ms | Decode tok/s p50 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `e2e-qwen0.5b-base` | `prompt_only` | 120 | 94.2% [88.4, 97.2] | 94.2% | 53.4% [49.4, 57.3] | 1.7% | 61.2% | 0.0% / - | 3549 / 5259 | 11999 / 14666 | 8.5 |
+| `e2e-qwen0.5b-base` | `json_schema` | 120 | 100.0% [96.9, 100.0] | 100.0% | 56.7% [53.0, 59.9] | 1.7% | 64.9% | 0.0% / - | 3621 / 5167 | 11957 / 13742 | 8.5 |
+| `e2e-qwen0.5b-lora` | `prompt_only` | 120 | 98.3% [94.1, 99.5] | 98.3% | 85.0% [81.9, 87.8] | 35.8% | 85.6% | 0.0% / - | 3748 / 5881 | 10739 / 13916 | 8.5 |
+| `e2e-qwen0.5b-lora` | `json_schema` | 120 | 100.0% [96.9, 100.0] | 100.0% | 86.2% [83.9, 88.4] | 35.8% | 86.9% | 0.0% / - | 3619 / 5851 | 10640 / 13663 | 8.5 |
+
+Paired LoRA - base field accuracy on the same 120 items (2000-resample paired bootstrap):
+prompt_only +31.6 points [+27.0, +35.7]; json_schema +29.6 points [+25.8, +33.4]
+(`scripts/analyze_finetune.py` -> `results/finetune/lora_qwen0.5b_cpu_2026-12-10_paired.json`).

@@ -10,3 +10,6 @@ build/
 .DS_Store
 *.tmp
 data/raw/
+.venv-ft/
+finetune/out/
+models/
