@@ -1,0 +1,713 @@
+{
+  "manifest": {
+    "timestamp_utc": "2026-12-11T00:04:40Z",
+    "run_date_local": "2026-12-10T19:04:40-05:00",
+    "task": "e2e_restaurant",
+    "task_source": {
+      "dataset": "Cleaned E2E NLG Challenge dataset (test split, test-fixed.csv)",
+      "citation": "Dušek, Howcroft & Rieser (2019), Semantic Noise Matters for Neural Natural Language Generation, INLG 2019; original E2E data: Novikova, Dušek & Rieser (2017)",
+      "license": "CC BY-SA 4.0",
+      "url": "https://github.com/tuetschek/e2e-cleaning",
+      "commit": "164acdf986146d76f18893b3de9488725deda4c2",
+      "raw_sha256": "99b43c2769a09d62fc5d37dcffaa59d4092bcffdc611f226258681df61269b17",
+      "sample": "120 unique MRs, 1 reference each, random.Random(20261210)"
+    },
+    "field_names": [
+      "name",
+      "eatType",
+      "food",
+      "priceRange",
+      "customerRating",
+      "area",
+      "familyFriendly",
+      "near"
+    ],
+    "dataset_sha256": "022f4ea62f52aa6655cd6566b49f918be87db30d5bf49354104a67244da32a71",
+    "schema_sha256": "59fcb5cb2635ffa216451bcfb20056613a9fab14557530a57031c1e4bb748515",
+    "results_jsonl_sha256": "2df9b8e449022d7d789def13b101f4c66e4c76c7435569b941f8c3f8691f7eac",
+    "backend": "ollama",
+    "base_url": "http://127.0.0.1:11434",
+    "backend_info": {
+      "backend": "ollama",
+      "models": {
+        "qwen2.5:0.5b": {
+          "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+          "family": "qwen2",
+          "parameter_size": "494.03M",
+          "quantization_level": "Q4_K_M",
+          "format": "gguf"
+        },
+        "llama3.2:1b": {
+          "digest": "baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878",
+          "family": "llama",
+          "parameter_size": "1.2B",
+          "quantization_level": "Q8_0",
+          "format": "gguf"
+        },
+        "qwen2.5:1.5b": {
+          "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+          "family": "qwen2",
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M",
+          "format": "gguf"
+        }
+      },
+      "version": "0.9.4"
+    },
+    "models": [
+      "qwen2.5:0.5b",
+      "llama3.2:1b",
+      "qwen2.5:1.5b"
+    ],
+    "modes": [
+      "prompt_only",
+      "json_schema",
+      "schema_retry"
+    ],
+    "num_examples": 30,
+    "total_requests": 270,
+    "temperature": 0.0,
+    "max_tokens": 512,
+    "seed": 42,
+    "max_retries": 1,
+    "hardware": {
+      "os": "Darwin",
+      "os_version": "13.7.8",
+      "arch": "x86_64",
+      "python_version": "3.12.13",
+      "cpu_model": "Intel(R) Core(TM) i5-7360U CPU @ 2.30GHz",
+      "physical_cores": 2,
+      "logical_cores": 4,
+      "memory_gb": 8.0,
+      "gpu": null
+    },
+    "notes": "Per-model warmup call executed before timed requests. Subsample: first 30 of 120 examples (by example_id; the 120 were randomly sampled) per (model, mode) to keep CPU runtime to a few hours. Sequential requests, concurrency 1, ollama defaults (num_ctx/num_thread), host also serving light background web traffic.",
+    "manifest_sha256": "5bd351f6ece8674153e18cc95501275bd9b5c8ea50bfdd8bd59596b86753e7d4"
+  },
+  "aggregates": [
+    {
+      "model": "qwen2.5:0.5b",
+      "mode": "prompt_only",
+      "n": 30,
+      "schema_pass_count": 27,
+      "schema_pass_rate": 0.9,
+      "schema_pass_ci95": [
+        0.7438,
+        0.9654
+      ],
+      "lenient_schema_pass_count": 27,
+      "lenient_schema_pass_rate": 0.9,
+      "lenient_schema_pass_ci95": [
+        0.7438,
+        0.9654
+      ],
+      "field_accuracy_mean": 0.5542,
+      "field_accuracy_ci95": [
+        0.3804,
+        0.7156
+      ],
+      "field_accuracy_boot_ci95": [
+        0.4667,
+        0.6375
+      ],
+      "field_accuracy_conditional_valid": 0.6157,
+      "exact_match_count": 0,
+      "exact_match_rate": 0.0,
+      "exact_match_ci95": [
+        0.0,
+        0.1135
+      ],
+      "list_f1_mean": 0.6263,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.1135
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 4494.2,
+      "ttft_p95_ms": 6341.7,
+      "latency_mean_ms": 14267.8,
+      "latency_p50_ms": 14239.9,
+      "latency_p95_ms": 18970.4,
+      "decode_tps_p50": 7.2,
+      "decode_tps_mean": 7.47,
+      "server_decode_tps_p50": 7.2,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {
+        "schema_validation_error": 3
+      },
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.8667,
+        "eatType": 0.2,
+        "food": 0.7,
+        "priceRange": 0.3667,
+        "customerRating": 0.2333,
+        "area": 0.6667,
+        "familyFriendly": 0.5667,
+        "near": 0.8333
+      }
+    },
+    {
+      "model": "qwen2.5:0.5b",
+      "mode": "json_schema",
+      "n": 30,
+      "schema_pass_count": 30,
+      "schema_pass_rate": 1.0,
+      "schema_pass_ci95": [
+        0.8865,
+        1.0
+      ],
+      "lenient_schema_pass_count": 30,
+      "lenient_schema_pass_rate": 1.0,
+      "lenient_schema_pass_ci95": [
+        0.8865,
+        1.0
+      ],
+      "field_accuracy_mean": 0.6125,
+      "field_accuracy_ci95": [
+        0.4351,
+        0.7644
+      ],
+      "field_accuracy_boot_ci95": [
+        0.5542,
+        0.6668
+      ],
+      "field_accuracy_conditional_valid": 0.6125,
+      "exact_match_count": 0,
+      "exact_match_rate": 0.0,
+      "exact_match_ci95": [
+        0.0,
+        0.1135
+      ],
+      "list_f1_mean": 0.6914,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.1135
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 4038.9,
+      "ttft_p95_ms": 5778.7,
+      "latency_mean_ms": 13611.5,
+      "latency_p50_ms": 13447.6,
+      "latency_p95_ms": 17095.9,
+      "decode_tps_p50": 7.45,
+      "decode_tps_mean": 7.8,
+      "server_decode_tps_p50": 7.45,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {},
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.9667,
+        "eatType": 0.2,
+        "food": 0.8,
+        "priceRange": 0.3667,
+        "customerRating": 0.2667,
+        "area": 0.7333,
+        "familyFriendly": 0.6333,
+        "near": 0.9333
+      }
+    },
+    {
+      "model": "qwen2.5:0.5b",
+      "mode": "schema_retry",
+      "n": 30,
+      "schema_pass_count": 28,
+      "schema_pass_rate": 0.9333,
+      "schema_pass_ci95": [
+        0.7868,
+        0.9815
+      ],
+      "lenient_schema_pass_count": 28,
+      "lenient_schema_pass_rate": 0.9333,
+      "lenient_schema_pass_ci95": [
+        0.7868,
+        0.9815
+      ],
+      "field_accuracy_mean": 0.5625,
+      "field_accuracy_ci95": [
+        0.3881,
+        0.7227
+      ],
+      "field_accuracy_boot_ci95": [
+        0.4791,
+        0.6417
+      ],
+      "field_accuracy_conditional_valid": 0.6027,
+      "exact_match_count": 0,
+      "exact_match_rate": 0.0,
+      "exact_match_ci95": [
+        0.0,
+        0.1135
+      ],
+      "list_f1_mean": 0.6352,
+      "retry_count": 3,
+      "retry_rate": 0.1,
+      "retry_ci95": [
+        0.0346,
+        0.2562
+      ],
+      "recovery_count": 1,
+      "recovery_rate": 0.3333,
+      "mean_attempts": 1.1,
+      "ttft_p50_ms": 4499.0,
+      "ttft_p95_ms": 6562.4,
+      "latency_mean_ms": 16249.5,
+      "latency_p50_ms": 14573.2,
+      "latency_p95_ms": 32345.7,
+      "decode_tps_p50": 7.24,
+      "decode_tps_mean": 7.37,
+      "server_decode_tps_p50": 7.23,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {
+        "schema_validation_error": 2
+      },
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.9,
+        "eatType": 0.2,
+        "food": 0.7,
+        "priceRange": 0.3667,
+        "customerRating": 0.2333,
+        "area": 0.6667,
+        "familyFriendly": 0.5667,
+        "near": 0.8667
+      }
+    },
+    {
+      "model": "llama3.2:1b",
+      "mode": "prompt_only",
+      "n": 30,
+      "schema_pass_count": 15,
+      "schema_pass_rate": 0.5,
+      "schema_pass_ci95": [
+        0.3315,
+        0.6685
+      ],
+      "lenient_schema_pass_count": 15,
+      "lenient_schema_pass_rate": 0.5,
+      "lenient_schema_pass_ci95": [
+        0.3315,
+        0.6685
+      ],
+      "field_accuracy_mean": 0.2958,
+      "field_accuracy_ci95": [
+        0.1635,
+        0.4745
+      ],
+      "field_accuracy_boot_ci95": [
+        0.1833,
+        0.4083
+      ],
+      "field_accuracy_conditional_valid": 0.5917,
+      "exact_match_count": 0,
+      "exact_match_rate": 0.0,
+      "exact_match_ci95": [
+        0.0,
+        0.1135
+      ],
+      "list_f1_mean": 0.3094,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.1135
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 2544.2,
+      "ttft_p95_ms": 3677.6,
+      "latency_mean_ms": 9124.1,
+      "latency_p50_ms": 8986.4,
+      "latency_p95_ms": 10709.5,
+      "decode_tps_p50": 9.65,
+      "decode_tps_mean": 9.38,
+      "server_decode_tps_p50": 9.65,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {
+        "schema_validation_error": 15
+      },
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.3667,
+        "eatType": 0.0333,
+        "food": 0.3333,
+        "priceRange": 0.2333,
+        "customerRating": 0.4667,
+        "area": 0.3333,
+        "familyFriendly": 0.3,
+        "near": 0.3
+      }
+    },
+    {
+      "model": "llama3.2:1b",
+      "mode": "json_schema",
+      "n": 30,
+      "schema_pass_count": 30,
+      "schema_pass_rate": 1.0,
+      "schema_pass_ci95": [
+        0.8865,
+        1.0
+      ],
+      "lenient_schema_pass_count": 30,
+      "lenient_schema_pass_rate": 1.0,
+      "lenient_schema_pass_ci95": [
+        0.8865,
+        1.0
+      ],
+      "field_accuracy_mean": 0.5292,
+      "field_accuracy_ci95": [
+        0.3577,
+        0.6941
+      ],
+      "field_accuracy_boot_ci95": [
+        0.475,
+        0.5833
+      ],
+      "field_accuracy_conditional_valid": 0.5292,
+      "exact_match_count": 0,
+      "exact_match_rate": 0.0,
+      "exact_match_ci95": [
+        0.0,
+        0.1135
+      ],
+      "list_f1_mean": 0.589,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.1135
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 2668.5,
+      "ttft_p95_ms": 3611.5,
+      "latency_mean_ms": 9429.2,
+      "latency_p50_ms": 9314.7,
+      "latency_p95_ms": 10747.0,
+      "decode_tps_p50": 9.7,
+      "decode_tps_mean": 9.46,
+      "server_decode_tps_p50": 9.7,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {},
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.7,
+        "eatType": 0.1,
+        "food": 0.6,
+        "priceRange": 0.3333,
+        "customerRating": 0.7,
+        "area": 0.7333,
+        "familyFriendly": 0.5333,
+        "near": 0.5333
+      }
+    },
+    {
+      "model": "llama3.2:1b",
+      "mode": "schema_retry",
+      "n": 30,
+      "schema_pass_count": 16,
+      "schema_pass_rate": 0.5333,
+      "schema_pass_ci95": [
+        0.3614,
+        0.6977
+      ],
+      "lenient_schema_pass_count": 16,
+      "lenient_schema_pass_rate": 0.5333,
+      "lenient_schema_pass_ci95": [
+        0.3614,
+        0.6977
+      ],
+      "field_accuracy_mean": 0.3083,
+      "field_accuracy_ci95": [
+        0.173,
+        0.4872
+      ],
+      "field_accuracy_boot_ci95": [
+        0.1958,
+        0.4167
+      ],
+      "field_accuracy_conditional_valid": 0.5781,
+      "exact_match_count": 0,
+      "exact_match_rate": 0.0,
+      "exact_match_ci95": [
+        0.0,
+        0.1135
+      ],
+      "list_f1_mean": 0.3242,
+      "retry_count": 15,
+      "retry_rate": 0.5,
+      "retry_ci95": [
+        0.3315,
+        0.6685
+      ],
+      "recovery_count": 1,
+      "recovery_rate": 0.0667,
+      "mean_attempts": 1.5,
+      "ttft_p50_ms": 2502.7,
+      "ttft_p95_ms": 3368.1,
+      "latency_mean_ms": 13993.8,
+      "latency_p50_ms": 13627.5,
+      "latency_p95_ms": 19522.9,
+      "decode_tps_p50": 9.56,
+      "decode_tps_mean": 9.47,
+      "server_decode_tps_p50": 9.56,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {
+        "schema_validation_error": 14
+      },
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.4,
+        "eatType": 0.0333,
+        "food": 0.3667,
+        "priceRange": 0.2333,
+        "customerRating": 0.4667,
+        "area": 0.3333,
+        "familyFriendly": 0.3333,
+        "near": 0.3
+      }
+    },
+    {
+      "model": "qwen2.5:1.5b",
+      "mode": "prompt_only",
+      "n": 30,
+      "schema_pass_count": 20,
+      "schema_pass_rate": 0.6667,
+      "schema_pass_ci95": [
+        0.4878,
+        0.8077
+      ],
+      "lenient_schema_pass_count": 20,
+      "lenient_schema_pass_rate": 0.6667,
+      "lenient_schema_pass_ci95": [
+        0.4878,
+        0.8077
+      ],
+      "field_accuracy_mean": 0.575,
+      "field_accuracy_ci95": [
+        0.3997,
+        0.7333
+      ],
+      "field_accuracy_boot_ci95": [
+        0.4292,
+        0.725
+      ],
+      "field_accuracy_conditional_valid": 0.8625,
+      "exact_match_count": 5,
+      "exact_match_rate": 0.1667,
+      "exact_match_ci95": [
+        0.0734,
+        0.3356
+      ],
+      "list_f1_mean": 0.5825,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.1135
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 7194.0,
+      "ttft_p95_ms": 10172.2,
+      "latency_mean_ms": 24509.1,
+      "latency_p50_ms": 24250.1,
+      "latency_p95_ms": 28639.0,
+      "decode_tps_p50": 4.03,
+      "decode_tps_mean": 4.03,
+      "server_decode_tps_p50": 4.03,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {
+        "schema_validation_error": 10
+      },
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.6333,
+        "eatType": 0.6,
+        "food": 0.6,
+        "priceRange": 0.4667,
+        "customerRating": 0.5333,
+        "area": 0.5333,
+        "familyFriendly": 0.6,
+        "near": 0.6333
+      }
+    },
+    {
+      "model": "qwen2.5:1.5b",
+      "mode": "json_schema",
+      "n": 30,
+      "schema_pass_count": 30,
+      "schema_pass_rate": 1.0,
+      "schema_pass_ci95": [
+        0.8865,
+        1.0
+      ],
+      "lenient_schema_pass_count": 30,
+      "lenient_schema_pass_rate": 1.0,
+      "lenient_schema_pass_ci95": [
+        0.8865,
+        1.0
+      ],
+      "field_accuracy_mean": 0.8417,
+      "field_accuracy_ci95": [
+        0.6739,
+        0.9318
+      ],
+      "field_accuracy_boot_ci95": [
+        0.8042,
+        0.8792
+      ],
+      "field_accuracy_conditional_valid": 0.8417,
+      "exact_match_count": 6,
+      "exact_match_rate": 0.2,
+      "exact_match_ci95": [
+        0.0951,
+        0.3731
+      ],
+      "list_f1_mean": 0.8649,
+      "retry_count": 0,
+      "retry_rate": 0.0,
+      "retry_ci95": [
+        0.0,
+        0.1135
+      ],
+      "recovery_count": 0,
+      "recovery_rate": null,
+      "mean_attempts": 1.0,
+      "ttft_p50_ms": 6906.5,
+      "ttft_p95_ms": 9913.2,
+      "latency_mean_ms": 24252.7,
+      "latency_p50_ms": 24196.9,
+      "latency_p95_ms": 27622.2,
+      "decode_tps_p50": 4.15,
+      "decode_tps_mean": 4.13,
+      "server_decode_tps_p50": 4.15,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {},
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.9667,
+        "eatType": 0.9,
+        "food": 0.9,
+        "priceRange": 0.6333,
+        "customerRating": 0.7667,
+        "area": 0.8,
+        "familyFriendly": 0.8,
+        "near": 0.9667
+      }
+    },
+    {
+      "model": "qwen2.5:1.5b",
+      "mode": "schema_retry",
+      "n": 30,
+      "schema_pass_count": 25,
+      "schema_pass_rate": 0.8333,
+      "schema_pass_ci95": [
+        0.6644,
+        0.9266
+      ],
+      "lenient_schema_pass_count": 25,
+      "lenient_schema_pass_rate": 0.8333,
+      "lenient_schema_pass_ci95": [
+        0.6644,
+        0.9266
+      ],
+      "field_accuracy_mean": 0.7,
+      "field_accuracy_ci95": [
+        0.5212,
+        0.8334
+      ],
+      "field_accuracy_boot_ci95": [
+        0.575,
+        0.8083
+      ],
+      "field_accuracy_conditional_valid": 0.84,
+      "exact_match_count": 5,
+      "exact_match_rate": 0.1667,
+      "exact_match_ci95": [
+        0.0734,
+        0.3356
+      ],
+      "list_f1_mean": 0.7154,
+      "retry_count": 10,
+      "retry_rate": 0.3333,
+      "retry_ci95": [
+        0.1923,
+        0.5122
+      ],
+      "recovery_count": 5,
+      "recovery_rate": 0.5,
+      "mean_attempts": 1.333,
+      "ttft_p50_ms": 7104.2,
+      "ttft_p95_ms": 9354.9,
+      "latency_mean_ms": 33983.8,
+      "latency_p50_ms": 25312.5,
+      "latency_p95_ms": 56807.1,
+      "decode_tps_p50": 4.15,
+      "decode_tps_mean": 4.11,
+      "server_decode_tps_p50": 4.15,
+      "token_count_sources": {
+        "server": 30
+      },
+      "error_breakdown": {
+        "schema_validation_error": 5
+      },
+      "finish_reason_breakdown": {
+        "stop": 30
+      },
+      "per_field_accuracy": {
+        "name": 0.8,
+        "eatType": 0.7667,
+        "food": 0.7333,
+        "priceRange": 0.5333,
+        "customerRating": 0.7,
+        "area": 0.6333,
+        "familyFriendly": 0.6667,
+        "near": 0.7667
+      }
+    }
+  ]
+}
