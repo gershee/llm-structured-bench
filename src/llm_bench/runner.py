@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
@@ -328,21 +330,50 @@ def evaluate_example(
     )
 
 
-def _load_completed_keys(jsonl_path: Path) -> set[tuple[str, str, str]]:
-    completed: set[tuple[str, str, str]] = set()
+def _prepare_resume_jsonl(jsonl_path: Path) -> set[tuple[str, str, str]]:
+    """Return completed keys and rewrite the JSONL without transport errors or torn lines."""
     if not jsonl_path.exists():
-        return completed
-    with jsonl_path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            stripped = line.strip()
-            if not stripped:
-                continue
-            try:
-                row = json.loads(stripped)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(row, dict) and {"model", "mode", "example_id"} <= row.keys():
-                completed.add((str(row["model"]), str(row["mode"]), str(row["example_id"])))
+        return set()
+    raw_text = jsonl_path.read_text(encoding="utf-8")
+    completed: set[tuple[str, str, str]] = set()
+    kept_lines: list[str] = []
+    needs_rewrite = bool(raw_text) and not raw_text.endswith("\n")
+
+    for line in raw_text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            needs_rewrite = True
+            continue
+        try:
+            row = json.loads(stripped)
+        except json.JSONDecodeError:
+            needs_rewrite = True
+            continue
+        if not isinstance(row, dict) or not ({"model", "mode", "example_id"} <= row.keys()):
+            needs_rewrite = True
+            continue
+        if row.get("error_type") == "transport_error":
+            needs_rewrite = True
+            continue
+        kept_lines.append(stripped)
+        completed.add((str(row["model"]), str(row["mode"]), str(row["example_id"])))
+
+    if needs_rewrite:
+        fd, tmp_name = tempfile.mkstemp(
+            dir=jsonl_path.parent,
+            prefix=f".{jsonl_path.name}.",
+            suffix=".tmp",
+        )
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                for line in kept_lines:
+                    handle.write(line + "\n")
+            os.replace(tmp_path, jsonl_path)
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
+
     return completed
 
 
@@ -366,7 +397,7 @@ def run_benchmark(
     if jsonl_path is not None:
         jsonl_path.parent.mkdir(parents=True, exist_ok=True)
         if do_resume and jsonl_path.exists():
-            completed_keys = _load_completed_keys(jsonl_path)
+            completed_keys = _prepare_resume_jsonl(jsonl_path)
         else:
             jsonl_path.write_text("", encoding="utf-8")
 

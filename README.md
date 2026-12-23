@@ -104,13 +104,18 @@ What this run shows (and only on this setup):
 - **Constrained decoding produced 30/30 schema-valid records for all three models**, vs 50–90%
   for prompt-only. The Wilson lower bound for 30/30 is 88.6%, so "100%" here means "at least
   ~89% with 95% confidence", not "never fails".
-- **Validity carried over into accuracy for two of three models.** Field accuracy rose from 57.5% to
-  84.2% for qwen2.5:1.5b and from 29.6% to 52.9% for llama3.2:1b, with non-overlapping bootstrap
-  intervals. For qwen2.5:0.5b (55.4% → 61.3%) the intervals overlap: no significant difference.
+- **The accuracy gain from constrained decoding comes entirely from records that would otherwise be
+  invalid and score 0.** Paired on the same 30 items (constrained minus prompt-only, paired
+  bootstrap), field accuracy changed by +5.8 points [0.0, +12.9] for qwen2.5:0.5b, +23.3 points
+  [+14.6, +32.5] for llama3.2:1b, and +26.7 points [+13.3, +40.4] for qwen2.5:1.5b. On items where
+  both prompt-only and constrained output were valid (27, 15 and 20 items for qwen2.5:0.5b,
+  llama3.2:1b and qwen2.5:1.5b), the mean field-accuracy difference is 0.0 points.
 - **Validate+retry recovered few failures and cost tail latency.** One repair turn fixed 1/3,
   1/15 and 5/10 failed items; llama3.2:1b mostly repeated the same invalid output (`"name": null`).
-  The extra turn roughly doubled p95 latency for qwen2.5:1.5b (28.6 s → 56.8 s). Constrained
-  decoding showed no measurable latency or tok/s penalty at this sample size.
+  `schema_retry` is allowed two model calls and constrained decoding one, so the comparison favours
+  retry, and constrained decoding still scored higher (versus retry on qwen2.5:1.5b: +14.2 points
+  [+4.6, +25.8]). The extra turn roughly doubled p95 latency for qwen2.5:1.5b (28.6 s → 56.8 s).
+  Constrained decoding showed no measurable latency or tok/s penalty at this sample size.
 - **Markdown fences were not the problem.** Strict and fence-stripping ("lenient") validity were
   identical in every cell; failures were schema-level: `null` for the required `name`, and values
   outside the enum (`"less than £30"`, `"sushi"`, `"near Raja Indian Cuisine"` as an area).
@@ -194,6 +199,18 @@ prompt-only and **+29.6 points [+25.8, +33.4]** with constrained decoding (paire
 2000 resamples). The tuned model scored better on 105 items, worse on 6, in each mode.
 Full report with per-field accuracy and manifest: `results/finetune/lora_qwen0.5b_cpu_2026-12-10.md`.
 
+**How much of this needs a model?** A deterministic string-lookup baseline
+(`scripts/lookup_baseline.py`, output in `results/finetune/lookup_baseline.json`) that uses only
+the same 200 training examples scores 88.3% field accuracy [86.0, 90.5], 100.0% schema valid, and
+42.5% exact record (51/120, Wilson 95% CI [34.0, 51.4]) on the 120 test items, and 90.0% field
+accuracy on the 200 dev items. Paired on the same 120 test items (LoRA minus lookup, paired
+bootstrap, 2000 resamples), the tuned model scores -3.3 points [-6.2, -0.8] prompt-only and
+-2.1 points [-4.3, +0.2] with constrained decoding. All 120 test names, landmarks and foods already
+appear in those 200 examples, because E2E has a small closed vocabulary. So the LoRA result shows
+that a 0.5B model can learn a label format cheaply. It does not show that a model is needed for
+this task, and a harder test needs values unseen in training. Run it with
+`uv run python scripts/lookup_baseline.py`.
+
 What this shows (and only on this setup):
 
 - **200 examples and 73 CPU minutes moved field accuracy from ~55% to ~85%** for a 0.5B model.
@@ -223,7 +240,9 @@ Limitations specific to this experiment:
 - **Small model, quantized for serving.** Both models were evaluated as Q4_K_M; numbers for the
   fp32 adapter itself were not measured.
 - **Same-distribution test.** Train and test come from the same dataset (different MRs, no text
-  overlap), so this measures in-domain gains only.
+  overlap), so this measures in-domain gains only. All 120 test names, landmarks and foods appear
+  in the 200 training examples, so a string-lookup baseline matches or beats the fine-tuned model
+  and a harder test needs unseen values.
 - Training ran on a shared host that was also serving web traffic and swapping, so the wall-clock
   time is an upper bound for this CPU, not a benchmark of it.
 
@@ -265,7 +284,8 @@ src/llm_bench/
   report.py     aggregation, Wilson + bootstrap CIs, manifest, Markdown
   plot.py       chart (matplotlib, optional extra)
   data/         packaged 120-item E2E subset (CC BY-SA 4.0)
-scripts/        dataset builders, CPU suite runner, LoRA fine-tune + experiment pipeline
+scripts/        dataset builders, CPU suite runner, LoRA fine-tune + experiment pipeline,
+                lookup_baseline.py (deterministic string-lookup baseline)
 finetune/       LoRA config, pinned training requirements, Ollama chat template
 data/finetune/  deterministic train/dev splits from the E2E train set + leakage manifest
 results/        raw JSONL, summary JSON, REPORT.md, chart
