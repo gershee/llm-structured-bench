@@ -44,4 +44,6 @@ jobs:
         run: uv run pytest
 
       - name: Dataset fingerprint
-        run: uv run python -m llm_bench dataset-info --task e2e_restaurant
+        run: |
+          uv run python -m llm_bench dataset-info --task e2e_restaurant
+          uv run python -m llm_bench dataset-info --task e2e_unseen

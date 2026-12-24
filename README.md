@@ -213,7 +213,8 @@ look up, and it gets a small hand-written rule instead.
 - The hand-written rule helps the lookup. Without it, the lookup drops to 80.0%, below the LoRA.
   Leaving `familyFriendly` out for both gives -3.2 [-6.2, -0.5] and -2.0 [-4.4, +0.5].
 - The lookup has it easy here: every name, landmark and food in the test set already appears in the
-  200 examples. A better test would use values neither side has seen, and I haven't run one.
+  200 examples. [Further down](#the-same-test-with-new-names-landmarks-and-foods) they are swapped
+  for new ones.
 
 The LoRA run shows that 200 examples are enough for a 0.5B model to learn this label format. It
 doesn't show that you need a model for this task. Run the lookup with
@@ -249,7 +250,7 @@ Limitations specific to this experiment:
   fp32 adapter itself were not measured.
 - **Same-distribution test.** Train and test come from the same dataset (different MRs, no text
   overlap), so this measures in-domain gains only, and every test name, landmark and food also
-  appears in the 200 training examples (see the string lookup above).
+  appears in the 200 training examples. The tuned model hasn't been run on the `e2e_unseen` split.
 - Training ran on a shared host that was also serving web traffic and swapping, so the wall-clock
   time is an upper bound for this CPU, not a benchmark of it.
 
@@ -259,6 +260,51 @@ compare against 1.5B/3B bases and a full fine-tune; evaluate on a held-out *diff
 measure how much of the gain is just label vocabulary; and serve the adapter with vLLM
 (`--enable-lora`) to compare unmerged-adapter latency. `scripts/finetune_lora.py` already uses
 CUDA + bf16 when available, but it has **only been run on this CPU**.
+
+## The same test with new names, landmarks and foods
+
+`e2e_unseen` is the same 120 test items with every name, landmark and food replaced. "The Phoenix"
+became "The Heron", and Indian food became Ethiopian. None of the new values appear anywhere in the
+2,000 training rows or 200 dev rows, and `tests/test_unseen_split.py` checks that. Nothing else in the
+texts changed, so each item is compared with its own original.
+
+| Field acc [95% bootstrap], 120 items | Original values | New values | Change, paired |
+| --- | ---: | ---: | ---: |
+| String lookup | 88.3% [86.0, 90.5] | 0.0% | -88.3 [-90.4, -85.9] |
+| String lookup, "unknown" as a missing name | 88.3% [86.0, 90.5] | 55.8% [53.3, 58.1] | -32.5 [-34.0, -31.0] |
+| Hand-written rules | 85.8% [82.9, 88.5] | 85.7% [82.7, 88.4] | -0.1 [-0.3, 0.0] |
+| Base, prompt_only | 53.4% [49.4, 57.3] | not run | |
+| Base, json_schema | 56.7% [53.0, 59.9] | not run | |
+| LoRA, prompt_only | 85.0% [81.9, 87.8] | not run | |
+| LoRA, json_schema | 86.2% [83.9, 88.4] | not run | |
+
+- **The lookup breaks, as expected.** It can't return a name it hasn't seen, and a record without a
+  name is invalid, so every item scores 0. The second row fills in "unknown" to show what it still
+  gets right.
+- **That doesn't mean you need a model.** `scripts/rules_baseline.py` takes capitalised phrases as
+  names and landmarks, and reads the allowed labels and foods from the schema. It barely notices the
+  new values. On the original items it is level with the LoRA: LoRA minus rules is -0.8 points
+  [-4.3, +2.5] prompt-only and +0.4 [-2.5, +3.6] with constrained decoding.
+- **No model has been run on the new values.** The saved outputs answer the old texts, so scoring them
+  here would be wrong. The tuned weights aren't in the repo, so that needs a new training run, then
+  both splits again.
+
+What this split can't tell you: the sentences are the same ones as before, only the names, landmarks
+and foods are new. The other five fields use fixed labels, which training does contain. The prompt
+lists the new foods next to the old ones. And a base model may well have met words like "Thai" before.
+
+`uv run python scripts/score_unseen.py` rebuilds the numbers in `results/unseen/unseen_values.json`.
+To add a model, run it on both splits and score the two files together:
+
+```bash
+for task in e2e_restaurant e2e_unseen; do
+  uv run python -m llm_bench run --task "$task" --backend ollama \
+    --base-url http://127.0.0.1:11434 --models e2e-qwen0.5b-base e2e-qwen0.5b-lora \
+    --modes prompt_only json_schema --warmup --timeout 300 --output "results/unseen/$task.json"
+done
+uv run python scripts/score_unseen.py --seen-jsonl results/unseen/e2e_restaurant.jsonl \
+  --unseen-jsonl results/unseen/e2e_unseen.jsonl --output results/unseen/model_scores.json
+```
 
 ## Running on a GPU box
 
@@ -285,14 +331,14 @@ here yet.
 
 ```
 src/llm_bench/
-  tasks/        task abstraction; e2e_restaurant (default), incident_synthetic
+  tasks/        task abstraction; e2e_restaurant (default), e2e_unseen, incident_synthetic
   backends/     OpenAI-compatible SSE client, Ollama native NDJSON client, backend metadata
   runner.py     modes, retry loop, per-request metrics, --resume
   report.py     aggregation, Wilson + bootstrap CIs, manifest, Markdown
   plot.py       chart (matplotlib, optional extra)
-  data/         packaged 120-item E2E subset (CC BY-SA 4.0)
+  data/         packaged 120-item E2E subset, and the same items with new values (CC BY-SA 4.0)
 scripts/        dataset builders, CPU suite runner, LoRA fine-tune + experiment pipeline,
-                lookup_baseline.py (deterministic string-lookup baseline)
+                lookup_baseline.py and rules_baseline.py (no model), score_unseen.py
 finetune/       LoRA config, pinned training requirements, Ollama chat template
 data/finetune/  deterministic train/dev splits from the E2E train set + leakage manifest
 results/        raw JSONL, summary JSON, REPORT.md, chart
@@ -301,5 +347,5 @@ tests/          offline tests with an in-process mock server
 
 ## License
 
-Code: MIT (see `LICENSE`). Data file `src/llm_bench/data/e2e_restaurant_120.jsonl`: CC BY-SA 4.0,
-derived from the Cleaned E2E NLG Challenge dataset; attribution in `data/README.md`.
+Code: MIT (see `LICENSE`). Data files `src/llm_bench/data/e2e_restaurant_120.jsonl` and
+`e2e_unseen_120.jsonl`: CC BY-SA 4.0, derived from the Cleaned E2E NLG Challenge dataset; attribution in `data/README.md`.
