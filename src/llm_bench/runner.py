@@ -289,9 +289,7 @@ def evaluate_example(
     total_prompt_tokens = sum(prompt_vals) if len(prompt_vals) == len(attempts) else None
 
     server_tps_vals = [a.server_decode_tps for a in attempts if a.server_decode_tps is not None]
-    server_decode_tps = (
-        sum(server_tps_vals) / len(server_tps_vals) if server_tps_vals else None
-    )
+    server_decode_tps = sum(server_tps_vals) / len(server_tps_vals) if server_tps_vals else None
 
     return RequestResult(
         task=task.name,
@@ -337,9 +335,12 @@ def _prepare_resume_jsonl(jsonl_path: Path) -> set[tuple[str, str, str]]:
     raw_text = jsonl_path.read_text(encoding="utf-8")
     completed: set[tuple[str, str, str]] = set()
     kept_lines: list[str] = []
-    needs_rewrite = bool(raw_text) and not raw_text.endswith("\n")
+    if not raw_text:
+        return completed
+    needs_rewrite = not raw_text.endswith("\n")
 
-    for line in raw_text.splitlines():
+    # Not splitlines(): model output is stored unescaped and may contain U+2028 or U+0085.
+    for line in raw_text.removesuffix("\n").split("\n"):
         stripped = line.strip()
         if not stripped:
             needs_rewrite = True

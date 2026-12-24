@@ -13,6 +13,7 @@ from llm_bench.report import load_jsonl
 from llm_bench.runner import (
     BenchmarkConfig,
     DecodingMode,
+    _prepare_resume_jsonl,
     evaluate_example,
     run_benchmark,
 )
@@ -467,3 +468,16 @@ def test_resume_drops_torn_last_line(tmp_path: Path) -> None:
     all_rows = load_jsonl(jsonl_path)
     assert len(all_rows) == 3
     assert [r["example_id"] for r in all_rows] == [ex.example_id for ex in subset]
+
+
+def test_resume_keeps_rows_with_unicode_line_separators(tmp_path: Path) -> None:
+    path = tmp_path / "rows.jsonl"
+    rows = [
+        {"model": "m", "mode": "prompt_only", "example_id": str(i), "raw_output": f"a{sep}b"}
+        for i, sep in enumerate(("\u2028", "\x85", "\u2029"))
+    ]
+    text = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+    path.write_text(text, encoding="utf-8")
+
+    assert len(_prepare_resume_jsonl(path)) == 3
+    assert path.read_text(encoding="utf-8") == text

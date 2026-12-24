@@ -1,7 +1,9 @@
 """Deterministic non-LLM string-lookup baseline for e2e_restaurant.
 
-Uses only the vocabulary observed in the first N rows of the E2E training split (default 200,
-matching the LoRA run) and scores predictions with the benchmark's own scorer.
+String fields use only the values seen in the first N rows of the E2E training split (default
+200, matching the LoRA run). ``familyFriendly`` is a boolean, so it has no value to look up: it uses
+a hand-written rule, and the results are also reported without it. Predictions go through the
+benchmark's own scorer.
 
 Usage: python scripts/lookup_baseline.py
 """
@@ -33,7 +35,7 @@ DEFAULT_OUTPUT_PATH = Path("results/finetune/lookup_baseline.json")
 DEFAULT_TRAIN_LIMIT = 200
 DEFAULT_LORA_MODEL = "e2e-qwen0.5b-lora"
 
-# Exact regexes ported from recompute_bench.py.
+# Hand-written, not learned from the training rows.
 _FAMILY_MENTION_RE = re.compile(r"famil|child|kid")
 _FAMILY_NEG_RE = re.compile(
     r"\b(not|no|non|isn't|adult|aren't|n't)\b[^.]{0,40}(famil|child|kid)|adult"
@@ -83,6 +85,7 @@ def predict_record(
     raw_text: str,
     vocab: Mapping[str, Sequence[str]],
     field_names: Sequence[str] = E2E_FIELD_NAMES,
+    family_rule: bool = True,
 ) -> dict[str, Any]:
     """Predict an e2e_restaurant record via longest casefolded substring match and regexes."""
     text = raw_text.casefold()
@@ -90,7 +93,7 @@ def predict_record(
     for field in field_names:
         if field == "familyFriendly":
             val: Any = None
-            if _FAMILY_MENTION_RE.search(text):
+            if family_rule and _FAMILY_MENTION_RE.search(text):
                 val = not bool(_FAMILY_NEG_RE.search(text))
             prediction[field] = val
         else:
@@ -103,24 +106,25 @@ def evaluate_split(
     items: Sequence[tuple[str, str, dict[str, Any]]],
     vocab: Mapping[str, Sequence[str]],
     task: Task,
-) -> tuple[dict[str, Any], dict[str, float]]:
+    family_rule: bool = True,
+) -> tuple[dict[str, Any], dict[str, dict[str, float]]]:
     """Score predictions on a split using the task's own JSON scorer."""
     n = len(items)
     valid_count = 0
     exact_count = 0
     field_accs: list[float] = []
     per_field_scores: dict[str, list[float]] = {field: [] for field in task.field_names}
-    per_example_acc: dict[str, float] = {}
+    per_example: dict[str, dict[str, float]] = {}
 
     for example_id, raw_text, expected in items:
-        pred = predict_record(raw_text, vocab, task.field_names)
+        pred = predict_record(raw_text, vocab, task.field_names, family_rule)
         score = task.score(json.dumps(pred, ensure_ascii=False), expected)
         if score.schema_valid:
             valid_count += 1
         if score.exact_record_match:
             exact_count += 1
         field_accs.append(score.field_accuracy)
-        per_example_acc[example_id] = score.field_accuracy
+        per_example[example_id] = {f: float(score.per_field_scores[f]) for f in task.field_names}
         for field in task.field_names:
             per_field_scores[field].append(score.per_field_scores[field])
 
@@ -142,7 +146,7 @@ def evaluate_split(
             field: round(statistics.fmean(vals), 4) for field, vals in per_field_scores.items()
         },
     }
-    return summary, per_example_acc
+    return summary, per_example
 
 
 def compute_baseline(
@@ -166,7 +170,9 @@ def compute_baseline(
     dev_items = [(str(r["example_id"]), str(r["raw_text"]), dict(r["expected"])) for r in dev_rows]
 
     test_summary, test_per_example = evaluate_split(test_items, vocab, task)
+    no_rule_summary, _ = evaluate_split(test_items, vocab, task, family_rule=False)
     dev_summary, _ = evaluate_split(dev_items, vocab, task)
+    other_fields = [f for f in task.field_names if f != "familyFriendly"]
 
     lora_by_mode: dict[str, dict[str, dict[str, Any]]] = {}
     for row in _load_jsonl(resolved_lora):
@@ -180,15 +186,25 @@ def compute_baseline(
         if set(ids) != set(mode_rows):
             raise ValueError(f"Unpaired example IDs for mode {mode}")
         lora_accs = [float(mode_rows[i]["field_accuracy"]) for i in ids]
-        lookup_accs = [test_per_example[i] for i in ids]
+        lookup_accs = [statistics.fmean(test_per_example[i].values()) for i in ids]
         diffs = [lora - base for lora, base in zip(lora_accs, lookup_accs, strict=True)]
         lo, hi = paired_boot(diffs, n_boot=2000, seed=0)
+        diffs7 = [
+            statistics.fmean(
+                float(mode_rows[i]["per_field_scores"][f]) - test_per_example[i][f]
+                for f in other_fields
+            )
+            for i in ids
+        ]
+        lo7, hi7 = paired_boot(diffs7, n_boot=2000, seed=0)
         paired_vs_lora[mode] = {
             "n": len(ids),
             "lora_field_accuracy_mean": round(statistics.fmean(lora_accs), 4),
             "lookup_field_accuracy_mean": round(statistics.fmean(lookup_accs), 4),
             "diff_lora_minus_lookup": round(statistics.fmean(diffs), 4),
             "diff_paired_boot95": [round(lo, 4), round(hi, 4)],
+            "diff_without_familyFriendly": round(statistics.fmean(diffs7), 4),
+            "diff_without_familyFriendly_paired_boot95": [round(lo7, 4), round(hi7, 4)],
             "items_lora_better": sum(d > 0 for d in diffs),
             "items_lora_worse": sum(d < 0 for d in diffs),
             "items_tied": sum(d == 0 for d in diffs),
@@ -204,6 +220,7 @@ def compute_baseline(
         "tie_break": "sorted_vocab_first_max_len",
         "vocab_sizes": {field: len(values) for field, values in vocab.items()},
         "test": test_summary,
+        "test_without_family_rule": no_rule_summary,
         "dev": dev_summary,
         "paired_vs_lora": paired_vs_lora,
     }
@@ -221,6 +238,11 @@ def _print_summary(result: dict[str, Any], output_path: Path) -> None:
         f"[{test['exact_match_wilson95'][0]:.1%}, {test['exact_match_wilson95'][1]:.1%}]"
     )
     print(f"Test per-field: {test['per_field_accuracy']}")
+    no_rule = result["test_without_family_rule"]
+    print(
+        f"Test without the familyFriendly rule: field_acc={no_rule['field_accuracy_mean']:.4f}, "
+        f"exact={no_rule['exact_match_count']}/{no_rule['n']}"
+    )
     print(
         f"Dev  (n={dev['n']}): valid={dev['schema_valid_count']}/{dev['n']} "
         f"({dev['schema_valid_rate']:.1%}), "
@@ -235,6 +257,11 @@ def _print_summary(result: dict[str, Any], output_path: Path) -> None:
             f"[{lo:+.4f}, {hi:+.4f}] "
             f"(better={comp['items_lora_better']}, worse={comp['items_lora_worse']}, "
             f"tied={comp['items_tied']})"
+        )
+        lo7, hi7 = comp["diff_without_familyFriendly_paired_boot95"]
+        print(
+            f"  same, leaving familyFriendly out: {comp['diff_without_familyFriendly']:+.4f} "
+            f"[{lo7:+.4f}, {hi7:+.4f}]"
         )
     print(f"Wrote {output_path}")
 

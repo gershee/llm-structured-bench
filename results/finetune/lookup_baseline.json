@@ -46,6 +46,36 @@
       "near": 1.0
     }
   },
+  "test_without_family_rule": {
+    "n": 120,
+    "schema_valid_count": 120,
+    "schema_valid_rate": 1.0,
+    "schema_valid_wilson95": [
+      0.969,
+      1.0
+    ],
+    "field_accuracy_mean": 0.8,
+    "field_accuracy_boot95": [
+      0.7771,
+      0.8219
+    ],
+    "exact_match_count": 16,
+    "exact_match_rate": 0.1333,
+    "exact_match_wilson95": [
+      0.0838,
+      0.2056
+    ],
+    "per_field_accuracy": {
+      "name": 1.0,
+      "eatType": 0.9917,
+      "food": 0.9083,
+      "priceRange": 0.6167,
+      "customerRating": 0.7833,
+      "area": 0.85,
+      "familyFriendly": 0.25,
+      "near": 1.0
+    }
+  },
   "dev": {
     "n": 200,
     "schema_valid_count": 198,
@@ -86,6 +116,11 @@
         -0.0625,
         -0.0083
       ],
+      "diff_without_familyFriendly": -0.0321,
+      "diff_without_familyFriendly_paired_boot95": [
+        -0.0619,
+        -0.0048
+      ],
       "items_lora_better": 26,
       "items_lora_worse": 38,
       "items_tied": 56
@@ -98,6 +133,11 @@
       "diff_paired_boot95": [
         -0.0427,
         0.0021
+      ],
+      "diff_without_familyFriendly": -0.0202,
+      "diff_without_familyFriendly_paired_boot95": [
+        -0.044,
+        0.0048
       ],
       "items_lora_better": 27,
       "items_lora_worse": 37,
