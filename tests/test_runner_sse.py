@@ -13,6 +13,7 @@ from llm_bench.report import load_jsonl
 from llm_bench.runner import (
     BenchmarkConfig,
     DecodingMode,
+    _prepare_resume_jsonl,
     evaluate_example,
     run_benchmark,
 )
@@ -352,3 +353,131 @@ def test_resume_skips_completed_triples_and_appends_remaining(tmp_path: Path) ->
     all_rows = load_jsonl(jsonl_path)
     assert len(all_rows) == 4
     assert [r["example_id"] for r in all_rows] == [ex.example_id for ex in subset]
+
+
+def test_resume_retries_transport_errors_without_duplicates(tmp_path: Path) -> None:
+    task = get_task("e2e_restaurant")
+    subset = task.examples[:4]
+    by_text = {ex.raw_text: ex for ex in subset}
+    fail_transport = True
+
+    def handler(body: dict[str, Any], _idx: int) -> MockSSEResponse:
+        user_msg = body["messages"][1]["content"]
+        matched = next(ex for raw, ex in by_text.items() if raw in user_msg)
+        if fail_transport and matched.example_id == subset[1].example_id:
+            return MockSSEResponse(
+                chunks=[],
+                status_code=500,
+                error_body='{"error":"server died"}',
+            )
+        if fail_transport and matched.example_id == subset[2].example_id:
+            broken = dict(matched.expected)
+            broken["area"] = "suburbs"
+            return MockSSEResponse(
+                chunks=[json.dumps(broken, ensure_ascii=False)],
+                usage={"prompt_tokens": 50, "completion_tokens": 20},
+            )
+        return MockSSEResponse(
+            chunks=[json.dumps(matched.expected, ensure_ascii=False)],
+            usage={"prompt_tokens": 50, "completion_tokens": 20},
+        )
+
+    jsonl_path = tmp_path / "run.jsonl"
+
+    with MockOpenAIServer(handler) as server:
+        cfg1 = BenchmarkConfig(
+            task="e2e_restaurant",
+            backend="openai",
+            base_url=server.base_url,
+            models=("mock-m",),
+            modes=(DecodingMode.PROMPT_ONLY,),
+            limit=3,
+        )
+        first = run_benchmark(cfg1, task=task, jsonl_path=jsonl_path, resume=False)
+        assert len(first) == 3
+        first_rows = load_jsonl(jsonl_path)
+        assert len(first_rows) == 3
+        assert first_rows[1]["error_type"] == "transport_error"
+        assert first_rows[2]["error_type"] == "schema_validation_error"
+
+        fail_transport = False
+        cfg2 = BenchmarkConfig(
+            task="e2e_restaurant",
+            backend="openai",
+            base_url=server.base_url,
+            models=("mock-m",),
+            modes=(DecodingMode.PROMPT_ONLY,),
+            limit=4,
+            resume=True,
+        )
+        second = run_benchmark(cfg2, task=task, jsonl_path=jsonl_path, resume=True)
+
+    assert [r.example_id for r in second] == [subset[1].example_id, subset[3].example_id]
+    all_rows = load_jsonl(jsonl_path)
+    assert len(all_rows) == 4
+    assert len({(r["model"], r["mode"], r["example_id"]) for r in all_rows}) == 4
+    assert all(r["error_type"] != "transport_error" for r in all_rows)
+    by_id = {r["example_id"]: r for r in all_rows}
+    assert by_id[subset[1].example_id]["schema_valid"] is True
+    assert by_id[subset[1].example_id]["error_type"] is None
+    assert by_id[subset[1].example_id]["field_accuracy"] == pytest.approx(1.0)
+    assert by_id[subset[2].example_id]["error_type"] == "schema_validation_error"
+
+
+def test_resume_drops_torn_last_line(tmp_path: Path) -> None:
+    task = get_task("e2e_restaurant")
+    subset = task.examples[:3]
+    by_text = {ex.raw_text: ex for ex in subset}
+
+    def handler(body: dict[str, Any], _idx: int) -> MockSSEResponse:
+        user_msg = body["messages"][1]["content"]
+        matched = next(ex for raw, ex in by_text.items() if raw in user_msg)
+        return MockSSEResponse(
+            chunks=[json.dumps(matched.expected, ensure_ascii=False)],
+            usage={"prompt_tokens": 50, "completion_tokens": 20},
+        )
+
+    jsonl_path = tmp_path / "run.jsonl"
+
+    with MockOpenAIServer(handler) as server:
+        cfg1 = BenchmarkConfig(
+            task="e2e_restaurant",
+            backend="openai",
+            base_url=server.base_url,
+            models=("mock-m",),
+            modes=(DecodingMode.PROMPT_ONLY,),
+            limit=2,
+        )
+        run_benchmark(cfg1, task=task, jsonl_path=jsonl_path, resume=False)
+
+        with jsonl_path.open("a", encoding="utf-8") as handle:
+            handle.write('{"example_id": "e2e-003", "model": "mock-m"')
+
+        cfg2 = BenchmarkConfig(
+            task="e2e_restaurant",
+            backend="openai",
+            base_url=server.base_url,
+            models=("mock-m",),
+            modes=(DecodingMode.PROMPT_ONLY,),
+            limit=3,
+            resume=True,
+        )
+        second = run_benchmark(cfg2, task=task, jsonl_path=jsonl_path, resume=True)
+
+    assert [r.example_id for r in second] == [subset[2].example_id]
+    all_rows = load_jsonl(jsonl_path)
+    assert len(all_rows) == 3
+    assert [r["example_id"] for r in all_rows] == [ex.example_id for ex in subset]
+
+
+def test_resume_keeps_rows_with_unicode_line_separators(tmp_path: Path) -> None:
+    path = tmp_path / "rows.jsonl"
+    rows = [
+        {"model": "m", "mode": "prompt_only", "example_id": str(i), "raw_output": f"a{sep}b"}
+        for i, sep in enumerate(("\u2028", "\x85", "\u2029"))
+    ]
+    text = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+    path.write_text(text, encoding="utf-8")
+
+    assert len(_prepare_resume_jsonl(path)) == 3
+    assert path.read_text(encoding="utf-8") == text

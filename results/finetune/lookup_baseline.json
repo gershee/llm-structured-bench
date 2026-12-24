@@ -1,0 +1,147 @@
+{
+  "task": "e2e_restaurant",
+  "train_path": "data/finetune/e2e_train.jsonl",
+  "train_limit": 200,
+  "dev_path": "data/finetune/e2e_dev.jsonl",
+  "lora_jsonl": "results/finetune/lora_qwen0.5b_cpu_2026-12-10.jsonl",
+  "lora_model": "e2e-qwen0.5b-lora",
+  "tie_break": "sorted_vocab_first_max_len",
+  "vocab_sizes": {
+    "name": 32,
+    "eatType": 3,
+    "food": 7,
+    "priceRange": 6,
+    "customerRating": 6,
+    "area": 2,
+    "familyFriendly": 0,
+    "near": 17
+  },
+  "test": {
+    "n": 120,
+    "schema_valid_count": 120,
+    "schema_valid_rate": 1.0,
+    "schema_valid_wilson95": [
+      0.969,
+      1.0
+    ],
+    "field_accuracy_mean": 0.8833,
+    "field_accuracy_boot95": [
+      0.8604,
+      0.9052
+    ],
+    "exact_match_count": 51,
+    "exact_match_rate": 0.425,
+    "exact_match_wilson95": [
+      0.3402,
+      0.5144
+    ],
+    "per_field_accuracy": {
+      "name": 1.0,
+      "eatType": 0.9917,
+      "food": 0.9083,
+      "priceRange": 0.6167,
+      "customerRating": 0.7833,
+      "area": 0.85,
+      "familyFriendly": 0.9167,
+      "near": 1.0
+    }
+  },
+  "test_without_family_rule": {
+    "n": 120,
+    "schema_valid_count": 120,
+    "schema_valid_rate": 1.0,
+    "schema_valid_wilson95": [
+      0.969,
+      1.0
+    ],
+    "field_accuracy_mean": 0.8,
+    "field_accuracy_boot95": [
+      0.7771,
+      0.8219
+    ],
+    "exact_match_count": 16,
+    "exact_match_rate": 0.1333,
+    "exact_match_wilson95": [
+      0.0838,
+      0.2056
+    ],
+    "per_field_accuracy": {
+      "name": 1.0,
+      "eatType": 0.9917,
+      "food": 0.9083,
+      "priceRange": 0.6167,
+      "customerRating": 0.7833,
+      "area": 0.85,
+      "familyFriendly": 0.25,
+      "near": 1.0
+    }
+  },
+  "dev": {
+    "n": 200,
+    "schema_valid_count": 198,
+    "schema_valid_rate": 0.99,
+    "schema_valid_wilson95": [
+      0.9643,
+      0.9973
+    ],
+    "field_accuracy_mean": 0.9,
+    "field_accuracy_boot95": [
+      0.8812,
+      0.9169
+    ],
+    "exact_match_count": 87,
+    "exact_match_rate": 0.435,
+    "exact_match_wilson95": [
+      0.3682,
+      0.5043
+    ],
+    "per_field_accuracy": {
+      "name": 0.985,
+      "eatType": 0.945,
+      "food": 0.985,
+      "priceRange": 0.725,
+      "customerRating": 0.735,
+      "area": 0.915,
+      "familyFriendly": 0.955,
+      "near": 0.955
+    }
+  },
+  "paired_vs_lora": {
+    "prompt_only": {
+      "n": 120,
+      "lora_field_accuracy_mean": 0.85,
+      "lookup_field_accuracy_mean": 0.8833,
+      "diff_lora_minus_lookup": -0.0333,
+      "diff_paired_boot95": [
+        -0.0625,
+        -0.0083
+      ],
+      "diff_without_familyFriendly": -0.0321,
+      "diff_without_familyFriendly_paired_boot95": [
+        -0.0619,
+        -0.0048
+      ],
+      "items_lora_better": 26,
+      "items_lora_worse": 38,
+      "items_tied": 56
+    },
+    "json_schema": {
+      "n": 120,
+      "lora_field_accuracy_mean": 0.8625,
+      "lookup_field_accuracy_mean": 0.8833,
+      "diff_lora_minus_lookup": -0.0208,
+      "diff_paired_boot95": [
+        -0.0427,
+        0.0021
+      ],
+      "diff_without_familyFriendly": -0.0202,
+      "diff_without_familyFriendly_paired_boot95": [
+        -0.044,
+        0.0048
+      ],
+      "items_lora_better": 27,
+      "items_lora_worse": 37,
+      "items_tied": 56
+    }
+  }
+}
