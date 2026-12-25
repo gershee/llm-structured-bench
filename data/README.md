@@ -44,3 +44,18 @@ curl -L -o data/raw/train-fixed.no-ol.csv \
   https://raw.githubusercontent.com/tuetschek/e2e-cleaning/164acdf986146d76f18893b3de9488725deda4c2/cleaned-data/train-fixed.no-ol.csv
 uv run python scripts/build_e2e_train.py
 ```
+
+## Unseen-Values E2E Split (`src/llm_bench/data/e2e_unseen_120.jsonl`)
+
+- **Derivation**: Derived from `src/llm_bench/data/e2e_restaurant_120.jsonl` by swapping all
+  `name`, `near`, and `food` values one-to-one with values absent from `data/finetune/e2e_train.jsonl`
+  and `data/finetune/e2e_dev.jsonl`; the five closed label fields and sentence templates stay unchanged.
+- **Limits**: those two files are the only training text checked. The five label fields (`eatType`,
+  `priceRange`, `customerRating`, `area`, `familyFriendly`) use the schema's fixed labels, so their
+  values do occur in training. The task's schema and prompt list the 7 new foods next to the old 7.
+- **License**: Derived from the CC BY-SA 4.0 Cleaned E2E subset and distributed under **CC BY-SA 4.0**.
+- **How to rebuild**:
+
+```bash
+uv run python scripts/build_e2e_unseen.py
+```

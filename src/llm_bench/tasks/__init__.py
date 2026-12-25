@@ -24,6 +24,12 @@ def _build_e2e_task() -> Task:
     return E2ERestaurantTask()
 
 
+def _build_e2e_unseen_task() -> Task:
+    from llm_bench.tasks.e2e_unseen import E2EUnseenTask
+
+    return E2EUnseenTask()
+
+
 def _build_incident_task() -> Task:
     from llm_bench.tasks.incident import IncidentSyntheticTask
 
@@ -32,6 +38,7 @@ def _build_incident_task() -> Task:
 
 TASKS: dict[str, Callable[[], Task]] = {
     "e2e_restaurant": _build_e2e_task,
+    "e2e_unseen": _build_e2e_unseen_task,
     "incident_synthetic": _build_incident_task,
 }
 

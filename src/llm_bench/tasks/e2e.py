@@ -180,9 +180,9 @@ def _values_equal(predicted: Any, expected: Any) -> bool:
     return bool(predicted == expected)
 
 
-def load_e2e_examples() -> tuple[TaskExample, ...]:
-    """Load the packaged 120-example Cleaned E2E restaurant subset via importlib.resources."""
-    resource = importlib.resources.files("llm_bench.data").joinpath("e2e_restaurant_120.jsonl")
+def load_e2e_examples(filename: str = "e2e_restaurant_120.jsonl") -> tuple[TaskExample, ...]:
+    """Load a packaged 120-example Cleaned E2E restaurant subset via importlib.resources."""
+    resource = importlib.resources.files("llm_bench.data").joinpath(filename)
     raw_content = resource.read_text(encoding="utf-8")
     examples: list[TaskExample] = []
     for line in raw_content.splitlines():

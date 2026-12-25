@@ -1,0 +1,1121 @@
+{
+  "seen_task": "e2e_restaurant",
+  "unseen_task": "e2e_unseen",
+  "train_path": "data/finetune/e2e_train.jsonl",
+  "train_limit": 200,
+  "saved_model_jsonls": [
+    "results/finetune/lora_qwen0.5b_cpu_2026-12-10.jsonl",
+    "results/e2e_cpu_i5-7360U_2026-12-10.jsonl"
+  ],
+  "unseen_jsonls": [],
+  "baselines": {
+    "lookup": {
+      "seen": {
+        "n": 120,
+        "schema_valid_count": 120,
+        "schema_valid_rate": 1.0,
+        "schema_valid_wilson95": [
+          0.969,
+          1.0
+        ],
+        "field_accuracy_mean": 0.8833,
+        "field_accuracy_boot95": [
+          0.8604,
+          0.9052
+        ],
+        "exact_match_count": 51,
+        "exact_match_rate": 0.425,
+        "exact_match_wilson95": [
+          0.3402,
+          0.5144
+        ],
+        "swapped_value_accuracy_mean": 1.0,
+        "swapped_value_accuracy_boot95": [
+          1.0,
+          1.0
+        ],
+        "per_field_accuracy": {
+          "name": 1.0,
+          "eatType": 0.9917,
+          "food": 0.9083,
+          "priceRange": 0.6167,
+          "customerRating": 0.7833,
+          "area": 0.85,
+          "familyFriendly": 0.9167,
+          "near": 1.0
+        }
+      },
+      "unseen": {
+        "n": 120,
+        "schema_valid_count": 0,
+        "schema_valid_rate": 0.0,
+        "schema_valid_wilson95": [
+          0.0,
+          0.031
+        ],
+        "field_accuracy_mean": 0.0,
+        "field_accuracy_boot95": [
+          0.0,
+          0.0
+        ],
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "exact_match_wilson95": [
+          0.0,
+          0.031
+        ],
+        "swapped_value_accuracy_mean": 0.0,
+        "swapped_value_accuracy_boot95": [
+          0.0,
+          0.0
+        ],
+        "per_field_accuracy": {
+          "name": 0.0,
+          "eatType": 0.0,
+          "food": 0.0,
+          "priceRange": 0.0,
+          "customerRating": 0.0,
+          "area": 0.0,
+          "familyFriendly": 0.0,
+          "near": 0.0
+        }
+      }
+    },
+    "lookup_named": {
+      "seen": {
+        "n": 120,
+        "schema_valid_count": 120,
+        "schema_valid_rate": 1.0,
+        "schema_valid_wilson95": [
+          0.969,
+          1.0
+        ],
+        "field_accuracy_mean": 0.8833,
+        "field_accuracy_boot95": [
+          0.8604,
+          0.9052
+        ],
+        "exact_match_count": 51,
+        "exact_match_rate": 0.425,
+        "exact_match_wilson95": [
+          0.3402,
+          0.5144
+        ],
+        "swapped_value_accuracy_mean": 1.0,
+        "swapped_value_accuracy_boot95": [
+          1.0,
+          1.0
+        ],
+        "per_field_accuracy": {
+          "name": 1.0,
+          "eatType": 0.9917,
+          "food": 0.9083,
+          "priceRange": 0.6167,
+          "customerRating": 0.7833,
+          "area": 0.85,
+          "familyFriendly": 0.9167,
+          "near": 1.0
+        }
+      },
+      "unseen": {
+        "n": 120,
+        "schema_valid_count": 120,
+        "schema_valid_rate": 1.0,
+        "schema_valid_wilson95": [
+          0.969,
+          1.0
+        ],
+        "field_accuracy_mean": 0.5583,
+        "field_accuracy_boot95": [
+          0.5333,
+          0.5813
+        ],
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "exact_match_wilson95": [
+          0.0,
+          0.031
+        ],
+        "swapped_value_accuracy_mean": 0.0,
+        "swapped_value_accuracy_boot95": [
+          0.0,
+          0.0
+        ],
+        "per_field_accuracy": {
+          "name": 0.0,
+          "eatType": 0.9917,
+          "food": 0.2917,
+          "priceRange": 0.6167,
+          "customerRating": 0.7833,
+          "area": 0.85,
+          "familyFriendly": 0.9167,
+          "near": 0.0167
+        }
+      }
+    },
+    "rules": {
+      "seen": {
+        "n": 120,
+        "schema_valid_count": 119,
+        "schema_valid_rate": 0.9917,
+        "schema_valid_wilson95": [
+          0.9543,
+          0.9985
+        ],
+        "field_accuracy_mean": 0.8583,
+        "field_accuracy_boot95": [
+          0.8292,
+          0.8854
+        ],
+        "exact_match_count": 46,
+        "exact_match_rate": 0.3833,
+        "exact_match_wilson95": [
+          0.3012,
+          0.4727
+        ],
+        "swapped_value_accuracy_mean": 0.8972,
+        "swapped_value_accuracy_boot95": [
+          0.8444,
+          0.9403
+        ],
+        "per_field_accuracy": {
+          "name": 0.9083,
+          "eatType": 0.9833,
+          "food": 0.9583,
+          "priceRange": 0.6167,
+          "customerRating": 0.775,
+          "area": 0.8417,
+          "familyFriendly": 0.9083,
+          "near": 0.875
+        }
+      },
+      "unseen": {
+        "n": 120,
+        "schema_valid_count": 119,
+        "schema_valid_rate": 0.9917,
+        "schema_valid_wilson95": [
+          0.9543,
+          0.9985
+        ],
+        "field_accuracy_mean": 0.8573,
+        "field_accuracy_boot95": [
+          0.8271,
+          0.8844
+        ],
+        "exact_match_count": 46,
+        "exact_match_rate": 0.3833,
+        "exact_match_wilson95": [
+          0.3012,
+          0.4727
+        ],
+        "swapped_value_accuracy_mean": 0.8944,
+        "swapped_value_accuracy_boot95": [
+          0.8403,
+          0.9375
+        ],
+        "per_field_accuracy": {
+          "name": 0.9083,
+          "eatType": 0.9833,
+          "food": 0.95,
+          "priceRange": 0.6167,
+          "customerRating": 0.775,
+          "area": 0.8417,
+          "familyFriendly": 0.9083,
+          "near": 0.875
+        }
+      }
+    }
+  },
+  "models": [
+    {
+      "key": "e2e-qwen0.5b-base/json_schema",
+      "model": "e2e-qwen0.5b-base",
+      "mode": "json_schema",
+      "source_jsonl": "results/finetune/lora_qwen0.5b_cpu_2026-12-10.jsonl",
+      "seen": {
+        "n": 120,
+        "schema_valid_count": 120,
+        "schema_valid_rate": 1.0,
+        "schema_valid_wilson95": [
+          0.969,
+          1.0
+        ],
+        "field_accuracy_mean": 0.5667,
+        "field_accuracy_boot95": [
+          0.5302,
+          0.599
+        ],
+        "exact_match_count": 2,
+        "exact_match_rate": 0.0167,
+        "exact_match_wilson95": [
+          0.0046,
+          0.0587
+        ],
+        "swapped_value_accuracy_mean": 0.8514,
+        "swapped_value_accuracy_boot95": [
+          0.8069,
+          0.8889
+        ],
+        "per_field_accuracy": {
+          "name": 0.875,
+          "eatType": 0.1417,
+          "food": 0.6917,
+          "priceRange": 0.35,
+          "customerRating": 0.3167,
+          "area": 0.7583,
+          "familyFriendly": 0.575,
+          "near": 0.825
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "e2e-qwen0.5b-base/prompt_only",
+      "model": "e2e-qwen0.5b-base",
+      "mode": "prompt_only",
+      "source_jsonl": "results/finetune/lora_qwen0.5b_cpu_2026-12-10.jsonl",
+      "seen": {
+        "n": 120,
+        "schema_valid_count": 113,
+        "schema_valid_rate": 0.9417,
+        "schema_valid_wilson95": [
+          0.8845,
+          0.9715
+        ],
+        "field_accuracy_mean": 0.5344,
+        "field_accuracy_boot95": [
+          0.4938,
+          0.5729
+        ],
+        "exact_match_count": 2,
+        "exact_match_rate": 0.0167,
+        "exact_match_wilson95": [
+          0.0046,
+          0.0587
+        ],
+        "swapped_value_accuracy_mean": 0.7972,
+        "swapped_value_accuracy_boot95": [
+          0.7431,
+          0.8486
+        ],
+        "per_field_accuracy": {
+          "name": 0.8167,
+          "eatType": 0.1417,
+          "food": 0.65,
+          "priceRange": 0.3333,
+          "customerRating": 0.3,
+          "area": 0.7167,
+          "familyFriendly": 0.5417,
+          "near": 0.775
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "e2e-qwen0.5b-lora/json_schema",
+      "model": "e2e-qwen0.5b-lora",
+      "mode": "json_schema",
+      "source_jsonl": "results/finetune/lora_qwen0.5b_cpu_2026-12-10.jsonl",
+      "seen": {
+        "n": 120,
+        "schema_valid_count": 120,
+        "schema_valid_rate": 1.0,
+        "schema_valid_wilson95": [
+          0.969,
+          1.0
+        ],
+        "field_accuracy_mean": 0.8625,
+        "field_accuracy_boot95": [
+          0.8385,
+          0.8844
+        ],
+        "exact_match_count": 43,
+        "exact_match_rate": 0.3583,
+        "exact_match_wilson95": [
+          0.2782,
+          0.4473
+        ],
+        "swapped_value_accuracy_mean": 0.9444,
+        "swapped_value_accuracy_boot95": [
+          0.9097,
+          0.9736
+        ],
+        "per_field_accuracy": {
+          "name": 0.9667,
+          "eatType": 0.7917,
+          "food": 0.925,
+          "priceRange": 0.65,
+          "customerRating": 0.7583,
+          "area": 0.9417,
+          "familyFriendly": 0.8917,
+          "near": 0.975
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "e2e-qwen0.5b-lora/prompt_only",
+      "model": "e2e-qwen0.5b-lora",
+      "mode": "prompt_only",
+      "source_jsonl": "results/finetune/lora_qwen0.5b_cpu_2026-12-10.jsonl",
+      "seen": {
+        "n": 120,
+        "schema_valid_count": 118,
+        "schema_valid_rate": 0.9833,
+        "schema_valid_wilson95": [
+          0.9413,
+          0.9954
+        ],
+        "field_accuracy_mean": 0.85,
+        "field_accuracy_boot95": [
+          0.8187,
+          0.8781
+        ],
+        "exact_match_count": 43,
+        "exact_match_rate": 0.3583,
+        "exact_match_wilson95": [
+          0.2782,
+          0.4473
+        ],
+        "swapped_value_accuracy_mean": 0.9278,
+        "swapped_value_accuracy_boot95": [
+          0.8875,
+          0.9625
+        ],
+        "per_field_accuracy": {
+          "name": 0.95,
+          "eatType": 0.7833,
+          "food": 0.9083,
+          "priceRange": 0.6417,
+          "customerRating": 0.75,
+          "area": 0.9333,
+          "familyFriendly": 0.875,
+          "near": 0.9583
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "llama3.2:1b/json_schema",
+      "model": "llama3.2:1b",
+      "mode": "json_schema",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 30,
+        "schema_valid_rate": 1.0,
+        "schema_valid_wilson95": [
+          0.8865,
+          1.0
+        ],
+        "field_accuracy_mean": 0.5292,
+        "field_accuracy_boot95": [
+          0.475,
+          0.5833
+        ],
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "exact_match_wilson95": [
+          0.0,
+          0.1135
+        ],
+        "swapped_value_accuracy_mean": 0.6167,
+        "swapped_value_accuracy_boot95": [
+          0.5111,
+          0.7168
+        ],
+        "per_field_accuracy": {
+          "name": 0.7,
+          "eatType": 0.1,
+          "food": 0.6,
+          "priceRange": 0.3333,
+          "customerRating": 0.7,
+          "area": 0.7333,
+          "familyFriendly": 0.5333,
+          "near": 0.5333
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "llama3.2:1b/prompt_only",
+      "model": "llama3.2:1b",
+      "mode": "prompt_only",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 15,
+        "schema_valid_rate": 0.5,
+        "schema_valid_wilson95": [
+          0.3315,
+          0.6685
+        ],
+        "field_accuracy_mean": 0.2958,
+        "field_accuracy_boot95": [
+          0.1833,
+          0.4083
+        ],
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "exact_match_wilson95": [
+          0.0,
+          0.1135
+        ],
+        "swapped_value_accuracy_mean": 0.3389,
+        "swapped_value_accuracy_boot95": [
+          0.1889,
+          0.489
+        ],
+        "per_field_accuracy": {
+          "name": 0.3667,
+          "eatType": 0.0333,
+          "food": 0.3333,
+          "priceRange": 0.2333,
+          "customerRating": 0.4667,
+          "area": 0.3333,
+          "familyFriendly": 0.3,
+          "near": 0.3
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "llama3.2:1b/schema_retry",
+      "model": "llama3.2:1b",
+      "mode": "schema_retry",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 16,
+        "schema_valid_rate": 0.5333,
+        "schema_valid_wilson95": [
+          0.3614,
+          0.6977
+        ],
+        "field_accuracy_mean": 0.3083,
+        "field_accuracy_boot95": [
+          0.1958,
+          0.4167
+        ],
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "exact_match_wilson95": [
+          0.0,
+          0.1135
+        ],
+        "swapped_value_accuracy_mean": 0.3556,
+        "swapped_value_accuracy_boot95": [
+          0.2056,
+          0.5056
+        ],
+        "per_field_accuracy": {
+          "name": 0.4,
+          "eatType": 0.0333,
+          "food": 0.3667,
+          "priceRange": 0.2333,
+          "customerRating": 0.4667,
+          "area": 0.3333,
+          "familyFriendly": 0.3333,
+          "near": 0.3
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "qwen2.5:0.5b/json_schema",
+      "model": "qwen2.5:0.5b",
+      "mode": "json_schema",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 30,
+        "schema_valid_rate": 1.0,
+        "schema_valid_wilson95": [
+          0.8865,
+          1.0
+        ],
+        "field_accuracy_mean": 0.6125,
+        "field_accuracy_boot95": [
+          0.5542,
+          0.6668
+        ],
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "exact_match_wilson95": [
+          0.0,
+          0.1135
+        ],
+        "swapped_value_accuracy_mean": 0.9389,
+        "swapped_value_accuracy_boot95": [
+          0.8556,
+          1.0
+        ],
+        "per_field_accuracy": {
+          "name": 0.9667,
+          "eatType": 0.2,
+          "food": 0.8,
+          "priceRange": 0.3667,
+          "customerRating": 0.2667,
+          "area": 0.7333,
+          "familyFriendly": 0.6333,
+          "near": 0.9333
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "qwen2.5:0.5b/prompt_only",
+      "model": "qwen2.5:0.5b",
+      "mode": "prompt_only",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 27,
+        "schema_valid_rate": 0.9,
+        "schema_valid_wilson95": [
+          0.7438,
+          0.9654
+        ],
+        "field_accuracy_mean": 0.5542,
+        "field_accuracy_boot95": [
+          0.4667,
+          0.6375
+        ],
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "exact_match_wilson95": [
+          0.0,
+          0.1135
+        ],
+        "swapped_value_accuracy_mean": 0.8389,
+        "swapped_value_accuracy_boot95": [
+          0.7054,
+          0.95
+        ],
+        "per_field_accuracy": {
+          "name": 0.8667,
+          "eatType": 0.2,
+          "food": 0.7,
+          "priceRange": 0.3667,
+          "customerRating": 0.2333,
+          "area": 0.6667,
+          "familyFriendly": 0.5667,
+          "near": 0.8333
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "qwen2.5:0.5b/schema_retry",
+      "model": "qwen2.5:0.5b",
+      "mode": "schema_retry",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 28,
+        "schema_valid_rate": 0.9333,
+        "schema_valid_wilson95": [
+          0.7868,
+          0.9815
+        ],
+        "field_accuracy_mean": 0.5625,
+        "field_accuracy_boot95": [
+          0.4791,
+          0.6417
+        ],
+        "exact_match_count": 0,
+        "exact_match_rate": 0.0,
+        "exact_match_wilson95": [
+          0.0,
+          0.1135
+        ],
+        "swapped_value_accuracy_mean": 0.8611,
+        "swapped_value_accuracy_boot95": [
+          0.7389,
+          0.9611
+        ],
+        "per_field_accuracy": {
+          "name": 0.9,
+          "eatType": 0.2,
+          "food": 0.7,
+          "priceRange": 0.3667,
+          "customerRating": 0.2333,
+          "area": 0.6667,
+          "familyFriendly": 0.5667,
+          "near": 0.8667
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "qwen2.5:1.5b/json_schema",
+      "model": "qwen2.5:1.5b",
+      "mode": "json_schema",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 30,
+        "schema_valid_rate": 1.0,
+        "schema_valid_wilson95": [
+          0.8865,
+          1.0
+        ],
+        "field_accuracy_mean": 0.8417,
+        "field_accuracy_boot95": [
+          0.8042,
+          0.8792
+        ],
+        "exact_match_count": 6,
+        "exact_match_rate": 0.2,
+        "exact_match_wilson95": [
+          0.0951,
+          0.3731
+        ],
+        "swapped_value_accuracy_mean": 0.9556,
+        "swapped_value_accuracy_boot95": [
+          0.8778,
+          1.0
+        ],
+        "per_field_accuracy": {
+          "name": 0.9667,
+          "eatType": 0.9,
+          "food": 0.9,
+          "priceRange": 0.6333,
+          "customerRating": 0.7667,
+          "area": 0.8,
+          "familyFriendly": 0.8,
+          "near": 0.9667
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "qwen2.5:1.5b/prompt_only",
+      "model": "qwen2.5:1.5b",
+      "mode": "prompt_only",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 20,
+        "schema_valid_rate": 0.6667,
+        "schema_valid_wilson95": [
+          0.4878,
+          0.8077
+        ],
+        "field_accuracy_mean": 0.575,
+        "field_accuracy_boot95": [
+          0.4292,
+          0.725
+        ],
+        "exact_match_count": 5,
+        "exact_match_rate": 0.1667,
+        "exact_match_wilson95": [
+          0.0734,
+          0.3356
+        ],
+        "swapped_value_accuracy_mean": 0.6222,
+        "swapped_value_accuracy_boot95": [
+          0.4556,
+          0.7889
+        ],
+        "per_field_accuracy": {
+          "name": 0.6333,
+          "eatType": 0.6,
+          "food": 0.6,
+          "priceRange": 0.4667,
+          "customerRating": 0.5333,
+          "area": 0.5333,
+          "familyFriendly": 0.6,
+          "near": 0.6333
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    },
+    {
+      "key": "qwen2.5:1.5b/schema_retry",
+      "model": "qwen2.5:1.5b",
+      "mode": "schema_retry",
+      "source_jsonl": "results/e2e_cpu_i5-7360U_2026-12-10.jsonl",
+      "seen": {
+        "n": 30,
+        "schema_valid_count": 25,
+        "schema_valid_rate": 0.8333,
+        "schema_valid_wilson95": [
+          0.6644,
+          0.9266
+        ],
+        "field_accuracy_mean": 0.7,
+        "field_accuracy_boot95": [
+          0.575,
+          0.8083
+        ],
+        "exact_match_count": 5,
+        "exact_match_rate": 0.1667,
+        "exact_match_wilson95": [
+          0.0734,
+          0.3356
+        ],
+        "swapped_value_accuracy_mean": 0.7667,
+        "swapped_value_accuracy_boot95": [
+          0.6111,
+          0.9
+        ],
+        "per_field_accuracy": {
+          "name": 0.8,
+          "eatType": 0.7667,
+          "food": 0.7333,
+          "priceRange": 0.5333,
+          "customerRating": 0.7,
+          "area": 0.6333,
+          "familyFriendly": 0.6667,
+          "near": 0.7667
+        }
+      },
+      "unseen": null,
+      "status": "not_run"
+    }
+  ],
+  "paired_diffs": {
+    "unseen_minus_seen": {
+      "lookup": {
+        "n": 120,
+        "field_accuracy_diff": -0.8833,
+        "field_accuracy_diff_boot95": [
+          -0.9042,
+          -0.8594
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 120,
+        "field_items_tied": 0,
+        "swapped_value_accuracy_diff": -1.0,
+        "swapped_value_accuracy_diff_boot95": [
+          -1.0,
+          -1.0
+        ],
+        "swapped_items_better": 0,
+        "swapped_items_worse": 120,
+        "swapped_items_tied": 0
+      },
+      "lookup_named": {
+        "n": 120,
+        "field_accuracy_diff": -0.325,
+        "field_accuracy_diff_boot95": [
+          -0.3396,
+          -0.3104
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 120,
+        "field_items_tied": 0,
+        "swapped_value_accuracy_diff": -1.0,
+        "swapped_value_accuracy_diff_boot95": [
+          -1.0,
+          -1.0
+        ],
+        "swapped_items_better": 0,
+        "swapped_items_worse": 120,
+        "swapped_items_tied": 0
+      },
+      "rules": {
+        "n": 120,
+        "field_accuracy_diff": -0.001,
+        "field_accuracy_diff_boot95": [
+          -0.0031,
+          0.0
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 1,
+        "field_items_tied": 119,
+        "swapped_value_accuracy_diff": -0.0028,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.0083,
+          0.0
+        ],
+        "swapped_items_better": 0,
+        "swapped_items_worse": 1,
+        "swapped_items_tied": 119
+      }
+    },
+    "unseen_rules_minus_lookup_named": {
+      "n": 120,
+      "field_accuracy_diff": 0.299,
+      "field_accuracy_diff_boot95": [
+        0.2719,
+        0.3219
+      ],
+      "field_items_better": 112,
+      "field_items_worse": 5,
+      "field_items_tied": 3,
+      "swapped_value_accuracy_diff": 0.8944,
+      "swapped_value_accuracy_diff_boot95": [
+        0.8417,
+        0.9375
+      ],
+      "swapped_items_better": 112,
+      "swapped_items_worse": 0,
+      "swapped_items_tied": 8
+    },
+    "seen_model_minus_rules": {
+      "e2e-qwen0.5b-base/json_schema": {
+        "n": 120,
+        "field_accuracy_diff": -0.2917,
+        "field_accuracy_diff_boot95": [
+          -0.3292,
+          -0.2531
+        ],
+        "field_items_better": 3,
+        "field_items_worse": 108,
+        "field_items_tied": 9,
+        "swapped_value_accuracy_diff": -0.0458,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.0931,
+          0.0042
+        ],
+        "swapped_items_better": 12,
+        "swapped_items_worse": 30,
+        "swapped_items_tied": 78
+      },
+      "e2e-qwen0.5b-base/prompt_only": {
+        "n": 120,
+        "field_accuracy_diff": -0.324,
+        "field_accuracy_diff_boot95": [
+          -0.3667,
+          -0.2823
+        ],
+        "field_items_better": 3,
+        "field_items_worse": 109,
+        "field_items_tied": 8,
+        "swapped_value_accuracy_diff": -0.1,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.1611,
+          -0.0375
+        ],
+        "swapped_items_better": 12,
+        "swapped_items_worse": 36,
+        "swapped_items_tied": 72
+      },
+      "e2e-qwen0.5b-lora/json_schema": {
+        "n": 120,
+        "field_accuracy_diff": 0.0042,
+        "field_accuracy_diff_boot95": [
+          -0.025,
+          0.0365
+        ],
+        "field_items_better": 31,
+        "field_items_worse": 33,
+        "field_items_tied": 56,
+        "swapped_value_accuracy_diff": 0.0472,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.0,
+          0.0972
+        ],
+        "swapped_items_better": 14,
+        "swapped_items_worse": 10,
+        "swapped_items_tied": 96
+      },
+      "e2e-qwen0.5b-lora/prompt_only": {
+        "n": 120,
+        "field_accuracy_diff": -0.0083,
+        "field_accuracy_diff_boot95": [
+          -0.0427,
+          0.025
+        ],
+        "field_items_better": 30,
+        "field_items_worse": 34,
+        "field_items_tied": 56,
+        "swapped_value_accuracy_diff": 0.0306,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.025,
+          0.0847
+        ],
+        "swapped_items_better": 14,
+        "swapped_items_worse": 12,
+        "swapped_items_tied": 94
+      },
+      "llama3.2:1b/json_schema": {
+        "n": 30,
+        "field_accuracy_diff": -0.3375,
+        "field_accuracy_diff_boot95": [
+          -0.3958,
+          -0.275
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 28,
+        "field_items_tied": 2,
+        "swapped_value_accuracy_diff": -0.3167,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.4278,
+          -0.2
+        ],
+        "swapped_items_better": 1,
+        "swapped_items_worse": 20,
+        "swapped_items_tied": 9
+      },
+      "llama3.2:1b/prompt_only": {
+        "n": 30,
+        "field_accuracy_diff": -0.5708,
+        "field_accuracy_diff_boot95": [
+          -0.6917,
+          -0.4583
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 29,
+        "field_items_tied": 1,
+        "swapped_value_accuracy_diff": -0.5944,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.7667,
+          -0.4167
+        ],
+        "swapped_items_better": 1,
+        "swapped_items_worse": 21,
+        "swapped_items_tied": 8
+      },
+      "llama3.2:1b/schema_retry": {
+        "n": 30,
+        "field_accuracy_diff": -0.5583,
+        "field_accuracy_diff_boot95": [
+          -0.675,
+          -0.4417
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 29,
+        "field_items_tied": 1,
+        "swapped_value_accuracy_diff": -0.5778,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.7444,
+          -0.3944
+        ],
+        "swapped_items_better": 1,
+        "swapped_items_worse": 21,
+        "swapped_items_tied": 8
+      },
+      "qwen2.5:0.5b/json_schema": {
+        "n": 30,
+        "field_accuracy_diff": -0.2542,
+        "field_accuracy_diff_boot95": [
+          -0.3042,
+          -0.2042
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 29,
+        "field_items_tied": 1,
+        "swapped_value_accuracy_diff": 0.0056,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.0333,
+          0.05
+        ],
+        "swapped_items_better": 1,
+        "swapped_items_worse": 1,
+        "swapped_items_tied": 28
+      },
+      "qwen2.5:0.5b/prompt_only": {
+        "n": 30,
+        "field_accuracy_diff": -0.3125,
+        "field_accuracy_diff_boot95": [
+          -0.4042,
+          -0.2333
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 29,
+        "field_items_tied": 1,
+        "swapped_value_accuracy_diff": -0.0944,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.2278,
+          0.0056
+        ],
+        "swapped_items_better": 1,
+        "swapped_items_worse": 4,
+        "swapped_items_tied": 25
+      },
+      "qwen2.5:0.5b/schema_retry": {
+        "n": 30,
+        "field_accuracy_diff": -0.3042,
+        "field_accuracy_diff_boot95": [
+          -0.3917,
+          -0.2292
+        ],
+        "field_items_better": 0,
+        "field_items_worse": 29,
+        "field_items_tied": 1,
+        "swapped_value_accuracy_diff": -0.0722,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.1889,
+          0.0167
+        ],
+        "swapped_items_better": 1,
+        "swapped_items_worse": 4,
+        "swapped_items_tied": 25
+      },
+      "qwen2.5:1.5b/json_schema": {
+        "n": 30,
+        "field_accuracy_diff": -0.025,
+        "field_accuracy_diff_boot95": [
+          -0.0708,
+          0.0208
+        ],
+        "field_items_better": 7,
+        "field_items_worse": 12,
+        "field_items_tied": 11,
+        "swapped_value_accuracy_diff": 0.0222,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.0333,
+          0.1
+        ],
+        "swapped_items_better": 1,
+        "swapped_items_worse": 1,
+        "swapped_items_tied": 28
+      },
+      "qwen2.5:1.5b/prompt_only": {
+        "n": 30,
+        "field_accuracy_diff": -0.2917,
+        "field_accuracy_diff_boot95": [
+          -0.4375,
+          -0.1583
+        ],
+        "field_items_better": 3,
+        "field_items_worse": 18,
+        "field_items_tied": 9,
+        "swapped_value_accuracy_diff": -0.3111,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.4778,
+          -0.1444
+        ],
+        "swapped_items_better": 0,
+        "swapped_items_worse": 10,
+        "swapped_items_tied": 20
+      },
+      "qwen2.5:1.5b/schema_retry": {
+        "n": 30,
+        "field_accuracy_diff": -0.1667,
+        "field_accuracy_diff_boot95": [
+          -0.3042,
+          -0.0542
+        ],
+        "field_items_better": 6,
+        "field_items_worse": 14,
+        "field_items_tied": 10,
+        "swapped_value_accuracy_diff": -0.1667,
+        "swapped_value_accuracy_diff_boot95": [
+          -0.3222,
+          -0.0222
+        ],
+        "swapped_items_better": 1,
+        "swapped_items_worse": 8,
+        "swapped_items_tied": 21
+      }
+    },
+    "unseen_model_minus_rules": {},
+    "unseen_model_minus_lookup_named": {}
+  }
+}
